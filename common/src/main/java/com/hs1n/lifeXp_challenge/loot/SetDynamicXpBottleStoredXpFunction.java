@@ -15,21 +15,21 @@ import java.util.List;
  */
 public class SetDynamicXpBottleStoredXpFunction extends LootItemConditionalFunction {
 //? if >= 26.3 {
-    public static final MapCodec<SetDynamicXpBottleStoredXpFunction> CODEC = RecordCodecBuilder.mapCodec(
+    /*public static final MapCodec<SetDynamicXpBottleStoredXpFunction> CODEC = RecordCodecBuilder.mapCodec(
             instance -> commonFields(instance).apply(instance, SetDynamicXpBottleStoredXpFunction::new)
     );
 
     public SetDynamicXpBottleStoredXpFunction(java.util.Optional<net.minecraft.core.Holder<LootItemCondition>> predicates) {
         super(predicates);
-    }
+    }*/
 //?} else {
-    /*public static final MapCodec<SetDynamicXpBottleStoredXpFunction> CODEC = RecordCodecBuilder.mapCodec(
+    public static final MapCodec<SetDynamicXpBottleStoredXpFunction> CODEC = RecordCodecBuilder.mapCodec(
             instance -> commonFields(instance).apply(instance, SetDynamicXpBottleStoredXpFunction::new)
     );
 
     public SetDynamicXpBottleStoredXpFunction(List<LootItemCondition> predicates) {
         super(predicates);
-    }*/
+    }
 //?}
 
 //? if >= 26.1 {

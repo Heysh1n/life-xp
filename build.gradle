@@ -190,7 +190,7 @@ subprojects {
                 def currentMc = rootProject.findProperty("minecraft_version") ?: ""
                 def currentModVer = rootProject.findProperty("mod_version") ?: ""
 
-                finalJarTask.archiveFileName.set("LifeXPChallenge-${currentModVer}-${platform}-${currentMc}.jar")
+                finalJarTask.archiveFileName.set("life_xp_challenge-v${currentModVer}-${platform}-mc${currentMc}.jar")
                 finalJarTask.destinationDirectory.set(rootProject.layout.projectDirectory.dir("releases/${currentMc}/${platform}"))
             }
         }

@@ -188,9 +188,9 @@ public class LifeBottleItem extends Item {
                 // Шаг 4: Экстренный сброс на землю
                 if (!placed) {
 //? if >= 26.3 {
-                    player.drop(item, false, net.minecraft.util.Prediction.SERVER_ONLY);
+                    /*player.drop(item, false, net.minecraft.util.Prediction.SERVER_ONLY);*/
 //?} else {
-                    /*player.drop(item, false);*/
+                    player.drop(item, false);
 //?}
                 }
             }

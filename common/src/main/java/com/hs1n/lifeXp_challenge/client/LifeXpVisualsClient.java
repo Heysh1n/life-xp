@@ -88,8 +88,7 @@ public final class LifeXpVisualsClient {
         LocalPlayer player = mc.player;
         if (player.isSpectator() || player.isCreative() || player.isDeadOrDying()) return;
 
-        LifeXpConfig config = LifeXpConfig.INSTANCE;
-        int maxLevel = Math.max(1, config.getMaxLevel());
+        int maxLevel = ClientNetworkingHelper.getEffectiveMaxLevel();
         float currentXp = player.experienceLevel;
 
         // Начинает затемнять экран при опыте < 50% от капа, расчет альфы строго ограничен [0.0, 1.0].
@@ -114,8 +113,7 @@ public final class LifeXpVisualsClient {
         LocalPlayer player = mc.player;
         if (player.isSpectator() || player.isCreative() || player.isDeadOrDying()) return;
 
-        LifeXpConfig config = LifeXpConfig.INSTANCE;
-        int maxLevel = Math.max(1, config.getMaxLevel());
+        int maxLevel = ClientNetworkingHelper.getEffectiveMaxLevel();
         float currentXp = player.experienceLevel;
 
         float halfCap = maxLevel * 0.5F;
@@ -139,8 +137,7 @@ public final class LifeXpVisualsClient {
         LocalPlayer player = mc.player;
         if (player.isSpectator() || player.isCreative() || player.isDeadOrDying()) return;
 
-        LifeXpConfig config = LifeXpConfig.INSTANCE;
-        int maxLevel = Math.max(1, config.getMaxLevel());
+        int maxLevel = ClientNetworkingHelper.getEffectiveMaxLevel();
         float currentXp = player.experienceLevel;
 
         float halfCap = maxLevel * 0.5F;
@@ -169,8 +166,7 @@ public final class LifeXpVisualsClient {
         LocalPlayer player = mc.player;
         if (!player.isLocalPlayer() || player.isSpectator() || player.isCreative() || player.isDeadOrDying()) return;
 
-        LifeXpConfig config = LifeXpConfig.INSTANCE;
-        int maxLevel = Math.max(1, config.getMaxLevel());
+        int maxLevel = ClientNetworkingHelper.getEffectiveMaxLevel();
         float threshold = maxLevel * 0.1F; // 10% от капа
 
         if (player.experienceLevel >= threshold) return;

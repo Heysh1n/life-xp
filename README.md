@@ -3,8 +3,8 @@
 # 🌟 LIFE-XP Challenge
 
 [![Mod Loaders](https://img.shields.io/badge/Mod%20Loaders-Fabric%20%7C%20NeoForge-orange?logo=minecraft&logoColor=white)](https://modrinth.com)
-[![Minecraft Version](https://img.shields.io/badge/Minecraft-26.2-green?logo=minecraft&logoColor=white)](https://minecraft.net)
-[![Mod Version](https://img.shields.io/badge/Version-1.6.1-blue?logo=semver&logoColor=white)](https://github.com/Heysh1n/life-xp/releases)
+[![Minecraft Versions](https://img.shields.io/badge/Minecraft-1.21.1%20%7C%201.21.4%20%7C%2026.1%E2%80%9326.3-green?logo=minecraft&logoColor=white)](https://minecraft.net)
+[![Mod Version](https://img.shields.io/badge/Version-1.6.4-blue?logo=semver&logoColor=white)](https://github.com/Heysh1n/life-xp/releases)
 [![Wiki](https://img.shields.io/badge/Documentation-GitHub%20Wiki-purple?logo=gitbook&logoColor=white)](https://github.com/Heysh1n/life-xp/wiki)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -16,29 +16,31 @@
 
 ## 📖 What is LIFE-XP Challenge?
 
-**LIFE-XP Challenge** is a hardcore progression and survival overhaul mod for **Minecraft 26.1.1**, developed on a unified **Architectury** monorepo supporting both **Fabric** and **NeoForge** with 100% feature parity.
+**LIFE-XP Challenge** is a hardcore progression and survival overhaul mod for **Minecraft 1.21.1, 1.21.4, and 26.1–26.3**, built on a unified **Architectury + Stonecutter** monorepo supporting both **Fabric** and **NeoForge** with 100% feature parity.
 
 In vanilla Minecraft, experience levels are trivial—used merely for enchanting or anvil repairs, and mostly forgotten after reaching level 30. **LIFE-XP binds your entire physical existence to your XP bar:**
 
-* You begin vulnerable and fragile (starting with as little as **0.5 hearts** in hardcore mode).
+* You begin vulnerable and fragile (starting with as little as **0.5 hearts** in hardcore presets).
 * Every single experience level dynamically enhances **15 player attributes** (Health, Speed, Attack Damage, Attack Speed, Toughness, Reach, Mining Speed, and more).
 * Your experience functions as an active **Energy Shield**, absorbing incoming attacks before they damage your health via custom alchemy.
-* Combat streaks grant exponential XP multipliers, but deaths impose a **Smart Death Tax** that heavily penalizes reckless mistakes.
+* Fishing becomes a **server-authoritative rhythm minigame** where XP is on the line and skill upgrades your catch.
+* Combat streaks grant XP multipliers, while deaths impose a configurable **Death XP Tax** that heavily penalizes reckless mistakes.
 
 ---
 
-## ✨ Key Features in v1.5.0 (The Performance Overhaul)
+## ✨ Key Features in v1.6.4
 
 | Feature | Description |
 | --- | --- |
-| **$O(1)$ Dynamic Scaling** | 15 player attributes smoothly scale using highly optimized $O(1)$ math. No server freezes, even if you receive 50,000 levels at once. |
-| **Clumps-Style XP Merging** | Mobs drop a single, high-value XP orb instead of a laggy fountain. Existing orbs merge dynamically to save server TPS. |
-| **Brewable XP-Shield** | Damage drains XP before health, but only if you brew the custom **XP-Shield Potion** (up to 75% absorption). |
-| **Origins-Style Presets** | First-time joiners are greeted with a mandatory, unclosable GUI to select and permanently lock their difficulty preset. |
-| **Graphical HUD Bubbles** | A clean, visual overlay featuring 10 XP bubbles above the hunger bar and dynamic color-shifting vanilla level text. |
-| **JEI / EMI Integration** | Full in-game documentation! View the entire XP-Shield brewing hierarchy and detailed item manuals directly in your inventory. |
-| **Kill Streak Multiplier** | Up to **+100% XP (2x multiplier)** gained from killing consecutive mobs. Applied directly to the merged drops. |
-| **Dynamic Visual Overlay** | XP-dependent immersive vignette and ambient ash particles at low experience levels (completely replaces legacy fog, resolving chunk culling & render distance drops). |
+| **🎵 Rhythm Fishing Minigame** | Server-authoritative 4-lane rhythm fishing (`D F J K`, rebindable) with XP-scaled hit windows, combo multipliers, XP stakes, biome Note Block timbres, and upgraded drops on Perfect catches. |
+| **🎚️ Per-World Presets & Singleplayer UI** | Preset selection is stored per world (`LifeXpGlobalData`), enforced automatically on server start, and features a dedicated `SingleplayerPresetScreen` recommending `Vanilla+` alongside the full preset carousel. |
+| **$O(1)$ Dynamic Scaling** | 15 player attributes smoothly scale using $O(1)$ piecewise-linear math with level caching. No server freezes, even if you receive thousands of levels at once. |
+| **Clumps-Style XP Merging** | Nearby experience orbs dynamically merge to save server TPS while preserving fishing/ore source tags for advancements. |
+| **Brewable XP-Shield** | Damage drains XP before health when protected by the custom **XP-Shield Potion** (up to 75% absorption at Level III). |
+| **Custom Enchantments** | **Anomaly Angler** (unlocks anomalous fishing treasures: Life Bottle, Dynamic XP Bottle, Shield Core) and **XP Harvester** (bonus XP from crops, ores, and ancient debris). |
+| **Graphical HUD & S2C Sync** | 10 XP progress orbs above the hunger bar, color-shifting vanilla level text, dynamic low-XP vignette & ambient ash particles—synchronized with the server's active `maxLevel`. |
+| **JEI / EMI Integration** | Full in-game documentation for XP-Shield brewing tiers and utility items directly in your inventory. |
+| **Kill Streak Multiplier** | Up to **+100% XP (2x multiplier)** gained from consecutive mob kills (configurable per preset). |
 
 ---
 
@@ -46,31 +48,51 @@ In vanilla Minecraft, experience levels are trivial—used merely for enchanting
 
 ### System Requirements
 
-* **Minecraft:** `26.2`
-* **Java:** `25+`
+* **Minecraft:** `26.3`, `26.2`, `26.1`, `1.21.4`, or `1.21.1`
+* **Java:** `Java 25+` for Minecraft `26.x` (`26.1`–`26.3`) · `Java 21+` for Minecraft `1.21.x` (`1.21.1`, `1.21.4`)
 * **Mod Loaders:** `Fabric Loader` or `NeoForge`
 
 ### Fabric Installation
 
-1. Install [Fabric Loader 26.2](https://fabricmc.net/).
+1. Install **Fabric Loader** matching your target Minecraft version (e.g., `0.19.5` for `26.3`).
 2. Place required dependencies into your `.minecraft/mods/` folder:
-* [Architectury API (Fabric)](https://modrinth.com/mod/architectury-api)
-* [Fabric API](https://modrinth.com/mod/fabric-api)
-* [YetAnotherConfigLib (YACL) v3](https://modrinth.com/mod/yacl)
-* *(Optional but Recommended)* [JEI](https://modrinth.com/mod/jei) or [EMI](https://modrinth.com/mod/emi)
-
-
-3. Drop `life_xp_challenge-1.6.1-fabric.jar` into `mods/`.
+   * [Architectury API (Fabric)](https://modrinth.com/mod/architectury-api)
+   * [Fabric API](https://modrinth.com/mod/fabric-api)
+   * [YetAnotherConfigLib (YACL) v3](https://modrinth.com/mod/yacl)
+   * *(Optional, Recommended)* [Mod Menu](https://modrinth.com/mod/modmenu), [JEI](https://modrinth.com/mod/jei), or [EMI](https://modrinth.com/mod/emi)
+3. Drop `LifeXPChallenge-1.6.4-fabric-<mc_version>.jar` (for example, `LifeXPChallenge-1.6.4-fabric-26.3.jar`) into `mods/`.
 
 ### NeoForge Installation
 
-1. Install [NeoForge 26.2](https://neoforged.net/).
+1. Install **NeoForge** matching your target Minecraft version (e.g., `26.3.0.103` for `26.3`).
 2. Place required dependencies into your `.minecraft/mods/` folder:
-* [Architectury API (NeoForge)](https://modrinth.com/mod/architectury-api)
-* [YetAnotherConfigLib (YACL) v3](https://modrinth.com/mod/yacl)
+   * [Architectury API (NeoForge)](https://modrinth.com/mod/architectury-api)
+   * [YetAnotherConfigLib (YACL) v3](https://modrinth.com/mod/yacl)
+   * *(Optional, Recommended)* [JEI](https://modrinth.com/mod/jei) or [EMI](https://modrinth.com/mod/emi)
+3. Drop `LifeXPChallenge-1.6.4-neoforge-<mc_version>.jar` (for example, `LifeXPChallenge-1.6.4-neoforge-26.3.jar`) into `mods/`.
 
+---
 
-3. Drop `life_xp_challenge-1.6.1-neoforge.jar` into `mods/`.
+## 🎣 Rhythm Fishing Minigame
+
+Reeling in a biting bobber launches a live, non-pausing **rhythm minigame** right over the world (keeping the sides of the screen transparent so you can still watch for mobs):
+
+* **4 Lanes & Rebindable Keys:** Notes fall top-to-bottom toward a glowing hit line across 4 lanes (configurable 2–6). Default keys are **`D`, `F`, `J`, `K`** (rebindable via standard Minecraft Controls under *LIFE-XP Rhythm Fishing*). Press **`Esc`** to give up and release the fish.
+* **XP-Scaled Hit Windows & Grades:** Hits are judged as **Perfect**, **Good**, or **Miss**. Timing windows start at **±50 ms (Perfect)** / **±110 ms (Good)** at Level 0 and widen linearly as your XP level approaches `maxLevel`.
+* **Combo Multiplier & XP as a Stake:**
+  * Consecutive hits build a combo that scales your catch XP reward (up to **x2.0** by default, preset-dependent).
+  * Every **Miss** deducts XP (never below 0; harsher on hardcore presets, gentler on `Vanilla+` / `BabyMode`).
+  * **Outcomes:** **Fail** (fish escapes, no drop), **Success** (pre-rolled catch awarded), **Perfect** (bonus XP + chance for an upgraded bonus treasure drop).
+* **Loot-Driven Patterns & Environment Timbres:**
+  * Loot is pre-rolled via vanilla fishing loot tables (preserving *Luck of the Sea*, *Lure*, Open Water, and *Anomaly Angler*) and classified into **Junk**, **Common Fish**, **Treasure**, or **Rare Catch**, adjusting BPM, duration (15–30s), note density, syncopation, trap pauses, and mid-track tempo shifts.
+  * Uses vanilla Note Block sounds mapped to the fishing environment (`ocean` → `bell`, `river` → `harp`, `swamp` → `bass`, `warm_water` → `flute`, `cave` → `chime`).
+* **Server-Authoritative & Multiplayer Safe:**
+  * Patterns are generated deterministically from a server-issued seed; the client submits keypresses in a single batch at the end and the server re-simulates and validates timing, cadence, and hit matching before awarding anything.
+  * Nearby players see celebratory splash/bubble/note particles and hear a finale chord at the bobber (optional chat announcement for rare catches via `announceRareCatch`).
+  * Taking damage aborts the session (`abortOnDamage`, enabled by default) without an extra XP abort penalty. Clients without the mod seamlessly fall back to vanilla fishing.
+* **Full YACL Configuration:** All windows, XP stakes, tier patterns, timbres, network tolerances, and a **`allowInCreative`** flag (disabled by default; enables the minigame in Creative/Spectator for testing) are configurable in the **Rhythm Fishing** tab of the YACL settings screen.
+
+---
 
 ## 🧬 Core Progression & Mechanics
 
@@ -92,29 +114,25 @@ $$\text{Value}(L) = \begin{cases}  \text{start} + (\text{mid} - \text{start}) \t
 
 ### 🛡️ Potion-Based XP-Shield
 
-Forget passive shields. Survival now requires alchemy. The **XP-Shield** absorbs incoming damage *after* armor calculations by burning your experience points (1:1 ratio).
+Forget passive shields. Survival requires alchemy. The **XP-Shield** absorbs incoming damage *after* armor calculations by burning your experience points (1:1 ratio).
 
-* **Brewing a Shield Core:** A new crafting ingredient required to initiate the brewing process.
+* **Brewing a Shield Core:** A custom crafting ingredient required to initiate the brewing process.
 * **Level I (25% Absorption):** Awkward Potion + Shield Core (Base: 3:00 | Extended: 8:00 with Redstone).
 * **Level II (50% Absorption):** Level I + Glowstone Dust (1:30).
 * **Level III (75% Absorption):** Level II + Nether Star (1:00).
-* *Warning:* If you take fatal damage and run out of XP, the shield breaks and the remaining damage instantly hits your health pool.
+* *Warning:* If you take fatal damage and run out of XP, the shield breaks and the remaining damage hits your health pool.
 
 ---
 
 ## 🖥️ Client HUD & Visuals
 
-The legacy text box and restrictive fog have been replaced with a seamless, immersive HUD integration and client-side shaders/effects:
-
-* **Progress Bubbles:** 10 graphical XP orbs render directly above your hunger bar. Each filled orb represents 10% of your progress toward the `maxLevel` cap.
-* **Dynamic XP Tint:** The vanilla experience level number changes color to reflect your power:
+* **Progress Bubbles:** 10 graphical XP orbs render directly above your hunger bar. Each filled orb represents 10% of your progress toward the server's active `maxLevel` cap (synchronized automatically on join and preset changes).
+* **Dynamic XP Tint:** The vanilla experience level number shifts color to reflect your power:
   * **Green:** `< 50%` of cap.
   * **Aquamarine:** `≥ 50%` of cap.
   * **Gold:** `100%` (Maximum power reached).
-* **Dynamic Vignette Overlay:** When low on experience (`< 50%` of `maxLevel`), a smooth vignette gradually darkens the edges of the screen, reaching full opacity at 0 XP. Completely eliminates fog-related chunk culling and render distance limitations.
-* **Ambient Ash Particles:** At critical XP levels (`< 10%` of cap), dark ash particles (`minecraft:ash`) spawn around the player in a 1.5-block radius with a 30% chance per client tick.
-
-
+* **Dynamic Vignette Overlay:** When low on experience (`< 50%` of `maxLevel`), a smooth vignette gradually darkens the edges of the screen, reaching full opacity at 0 XP.
+* **Ambient Ash Particles:** At critical XP levels (`< 10%` of cap), dark ash particles (`minecraft:ash`) spawn around the player in a ~1.5-block radius with a 30% chance per client tick.
 
 ---
 
@@ -124,50 +142,40 @@ The legacy text box and restrictive fog have been replaced with a seamless, imme
 
 * The core catalyst for brewing XP-Shield potions.
 
-<!-- Craft visual: place craft image or demo gif in .github/assets/crafts/shield_core.png or .github/assets/gifs/shield_core.gif -->
-<p align="center">
-  <img src=".github/assets/crafts/shield_core.png" alt="Shield Core Recipe" onerror="this.style.display='none'"/>
-</p>
-
-
 ### 2. Life Bottle (`life_bottle`)
 
-* Saves all **41 inventory slots** upon death into an invulnerable ground entity.
+* Saves all **41 inventory slots** upon death into an invulnerable ground entity (3 durability uses).
 * **Void Protection:** Rescues your inventory even if you fall into the End Void.
 * Hold **Shift + Right-Click** to unpack equipment directly into their original slots.
-
-<!-- Craft visual: place craft image or demo gif in .github/assets/crafts/life_bottle.png or .github/assets/gifs/life_bottle.gif -->
-<p align="center">
-  <img src=".github/assets/crafts/life_bottle.png" alt="Life Bottle Recipe" onerror="this.style.display='none'"/>
-</p>
 
 ### 3. Dynamic XP Bottle (`dynamic_xp_bottle`)
 
 * Hold **Shift + Right-Click** to siphon player XP into the bottle (10% storage tax).
-* Press **Right-Click** to instantly reclaim stored XP.
-
-<!-- Craft visual: place craft image or demo gif in .github/assets/crafts/dynamic_xp_bottle.png or .github/assets/gifs/dynamic_xp_bottle.gif -->
-<p align="center">
-  <img src=".github/assets/gifs/dynamic_xp_bottle.gif" alt="Dynamic XP Bottle Recipe" onerror="this.style.display='none'"/>
-</p>
-
+* Press **Right-Click** to instantly reclaim all stored XP.
 
 ---
 
-## 🎚️ Difficulty Presets
+## 🎚️ Difficulty Presets & Per-World Selection
 
-Upon joining the world for the first time, an unclosable GUI will prompt you to choose your destiny. **Once chosen, your preset is locked to your character forever via NBT.**
+Each world independently tracks whether a preset has been chosen (`WorldPresetChosen` & `WorldPresetName` inside `world/data/lifexp_players.dat`):
 
-| Setting | ☠ `core` | 💎 `core_no_streaks` | ⚔️ `purist` | 💚 `vanilla_plus` |
-| --- | --- | --- | --- | --- |
-| **Starting Health** | **1.0 HP (0.5 heart)** | 1.0 HP | 1.0 HP | **6.0 HP (3 hearts)** |
-| **Max Health** | 40.0 HP (20 hearts) | 40.0 HP | 40.0 HP | 24.0 HP (12 hearts) |
-| **maxLevel Cap** | 1,000 | 1,000 | 1,000 | 500 |
-| **Kill Streaks** | Enabled | **Disabled** | **Disabled** | Enabled |
-| **Dynamic Visuals** | Vignette | Vignette | **Disabled** | Disabled |
-| **Base Death Tax** | 100% | 100% | 100% | 50% |
+* **Singleplayer & Open to LAN (Integrated Server):**
+  * When the **world owner (host)** first enters a world without a chosen preset (regardless of whether cheats are enabled), a dedicated unclosable **`SingleplayerPresetScreen`** opens recommending **`Vanilla+`**, with a **Select** button and an **Other Presets** button leading to the full preset carousel (with a **← Back** button).
+  * Other players joining over LAN do **not** see the menu and cannot change the world preset.
+* **Dedicated Server:**
+  * No preset is auto-applied on startup; default config values remain active until an **operator (permission level 2)** joins and chooses a preset from the full `PresetSelectionScreen` carousel. Regular players do not see the menu.
+* **Server-Start Enforcement & 72-Hour Lock:**
+  * On every subsequent server start (and after `/lifexp reload`), the world's saved preset is re-applied before players join—overwriting preset gameplay values so manual edits to `life_xp_challenge.json` cannot bypass the world's difficulty, while keeping client/local settings (such as `showHudBubbles`, keybindings, and fishing client options) untouched.
+  * Once selected via the GUI, preset changes are subject to a **72-hour cooldown lock** (and `/lifexp preset <name>` respects `lockPresetAfterSelection` / `PRESET_TAG`).
 
-*(Extreme profiles like `baby_mode` and `real_hardcore` are also available in the menu).*
+| Setting | ☠ `core` | 💚 `vanilla_plus` | 💎 `core_no_streaks` | ⚔️ `purist` | 🔥 `real_hardcore` | 🍼 `baby_mode` |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Starting Health** | **1.0 HP** (0.5♥) | **6.0 HP** (3♥) | 1.0 HP (0.5♥) | 1.0 HP (0.5♥) | 1.0 HP (0.5♥) | **20.0 HP** (10♥) |
+| **Max Health (at cap)** | 32.0 HP (16♥) | 24.0 HP (12♥) | 32.0 HP (16♥) | 32.0 HP (16♥) | 20.0 HP (10♥) | 60.0 HP (30♥) |
+| **`maxLevel` Cap** | 1,000 | 500 | 1,000 | 1,000 | 10,000 | 200 |
+| **Kill Streaks** | Enabled | Enabled | **Disabled** | **Disabled** | Enabled | Enabled |
+| **Death XP Drop Ratio** | 50% | 50% | 50% | **100%** | 20% | 80% |
+| **Fishing Miss Penalty** | -8 XP | -3 XP | -8 XP | -10 XP | -15 XP | -1 XP |
 
 ---
 
@@ -175,31 +183,40 @@ Upon joining the world for the first time, an unclosable GUI will prompt you to 
 
 ```text
 LIFE-XP-Challenge-Architectury/
-├── common/                  # Unified multi-loader core logic
-│   ├── client/              # In-game HUD overlay & GUI screens
-│   ├── compat/              # JEI & EMI native integration plugins
-│   ├── config/              # JSON engine, presets, and YACL builder
-│   ├── effect/              # Custom MobEffects (XP-Shield)
-│   ├── mixin/               # Clumps-XP optimization & Damage interception
-│   ├── network/             # Architectury S2C/C2S packet networking
-│   └── service/             # Attribute O(1) scaling, Kill Streaks, Advancements
-├── fabric/                  # Fabric Loader entrypoints & ModMenu integration
-└── neoforge/                # NeoForge entrypoints & IConfigScreenFactory
-
+├── common/                        # Unified multi-loader core logic (Stonecutter 1.21.1–26.3)
+│   ├── client/
+│   │   ├── config/                # YACL v3 configuration screen (General, Attributes, Rhythm Fishing)
+│   │   ├── fishing/               # FishingMinigameScreen, FishingKeyMappings, FishingSoundPlayer
+│   │   ├── gui/                   # SingleplayerPresetScreen & PresetSelectionScreen
+│   │   └── hud/                   # LifeXpHudOverlay (XP bubbles & streak HUD)
+│   ├── command/                   # /lifexp command suite (preset, reload, status, get/set, top, export)
+│   ├── compat/                    # JEI & EMI native integration plugins
+│   ├── config/                    # LifeXpConfig, FishingMinigameConfig, LifeXpPresets
+│   ├── data/                      # LifeXpGlobalData (per-world preset state & dual-key player storage)
+│   ├── effect/                    # Custom MobEffects (XP-Shield)
+│   ├── fishing/                   # FishingMinigameService, PatternGenerator, Validator, CatchTier, Timbre
+│   ├── item/                      # LifeBottleItem, DynamicXpBottleItem, ShieldCoreItem
+│   ├── loot/                      # AnomalyAnglerCondition & custom loot functions
+│   ├── mixin/                     # FishingHook, XP orbs, damage shield, HUD tint, anvil, brewing
+│   ├── network/                   # Architectury S2C/C2S payloads (presets, streaks, config sync, fishing)
+│   └── service/                   # AttributeService, PresetManager, KillStreak, XpShield, Milestones, etc.
+├── fabric/                        # Fabric Loader entrypoints & ModMenu integration
+├── neoforge/                      # NeoForge entrypoints & IConfigScreenFactory
+└── versions/                      # Per-MC-version Gradle properties (1.21.1, 1.21.4, 26.1, 26.2, 26.3)
 ```
 
 ---
 
 ## 📚 Documentation
 
-For exhaustive technical documentation, developer internals, mixin injection pipelines, and math references, visit our official **[GitHub Wiki](https://github.com/Heysh1n/life-xp/wiki)**!
+For technical documentation, build architecture, mixin pipelines, and math references, see [docs/BUILD_ARCHITECTURE.md](docs/BUILD_ARCHITECTURE.md) and the **[GitHub Wiki](https://github.com/Heysh1n/life-xp/wiki)**!
 
 ---
 
 ## 📜 License
 
-[MIT](https://www.google.com/search?q=MIT_LICENSE) — © 2026 [Heysh1n](https://github.com/Heysh1n)
+[MIT](LICENSE) — © 2026 [Heysh1n](https://github.com/Heysh1n)
 
 <p align="center">
 Made with ❤️ by Heysh1n
-</p> 
+</p>

@@ -37,6 +37,8 @@ public class LifeXpGlobalData extends SavedData {
     private final Map<String, CompoundTag> accounts = new ConcurrentHashMap<>();
     private final Map<UUID, String> uuidLinker = new ConcurrentHashMap<>();
     private final Map<String, String> nameLinker = new ConcurrentHashMap<>();
+    private boolean presetChosen = false;
+    private String chosenPresetName = "";
 
     public LifeXpGlobalData() {
     }
@@ -83,6 +85,26 @@ public class LifeXpGlobalData extends SavedData {
 
     public Map<String, String> getNameLinker() {
         return nameLinker;
+    }
+
+    public synchronized boolean isPresetChosen() {
+        return presetChosen;
+    }
+
+    public synchronized String getChosenPresetName() {
+        return chosenPresetName;
+    }
+
+    public synchronized void markPresetChosen(String presetName) {
+        this.presetChosen = true;
+        this.chosenPresetName = presetName != null ? presetName : "";
+        setDirty();
+    }
+
+    public synchronized void clearPresetChoice() {
+        this.presetChosen = false;
+        this.chosenPresetName = "";
+        setDirty();
     }
 
     public synchronized CompoundTag getPlayerData(ServerPlayer player) {
@@ -231,6 +253,9 @@ public class LifeXpGlobalData extends SavedData {
         }
         tag.put("NameLinker", nameTag);
 
+        tag.putBoolean("WorldPresetChosen", presetChosen);
+        tag.putString("WorldPresetName", chosenPresetName != null ? chosenPresetName : "");
+
         return tag;
     }
 
@@ -259,6 +284,9 @@ public class LifeXpGlobalData extends SavedData {
         for (String name : nameTag.keySet()) {
             nameTag.getString(name).ifPresent(id -> data.nameLinker.put(name.toLowerCase(Locale.ROOT), id));
         }
+
+        data.presetChosen = tag.getBooleanOr("WorldPresetChosen", false);
+        data.chosenPresetName = tag.getStringOr("WorldPresetName", "");
 //?} else {
       /*CompoundTag accountsTag = tag.getCompound("Accounts");
         for (String id : accountsTag.getAllKeys()) {
@@ -276,7 +304,10 @@ public class LifeXpGlobalData extends SavedData {
         CompoundTag nameTag = tag.getCompound("NameLinker");
         for (String name : nameTag.getAllKeys()) {
             data.nameLinker.put(name.toLowerCase(Locale.ROOT), nameTag.getString(name));
-        }*/
+        }
+
+        data.presetChosen = tag.getBoolean("WorldPresetChosen");
+        data.chosenPresetName = tag.getString("WorldPresetName");*/
 //?}
 
         return data;

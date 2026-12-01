@@ -4,7 +4,9 @@ import com.hs1n.lifeXp_challenge.LifeXpChallenge;
 import com.hs1n.lifeXp_challenge.command.LifeXpCommand;
 import com.hs1n.lifeXp_challenge.config.LifeXpConfig;
 import com.hs1n.lifeXp_challenge.config.LifeXpPresets;
+import com.hs1n.lifeXp_challenge.data.LifeXpGlobalData;
 import com.hs1n.lifeXp_challenge.network.LifeXpNetworking;
+import dev.architectury.networking.NetworkManager;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -13,23 +15,58 @@ public final class PresetManager {
     private PresetManager() {}
 
     /**
-     * Вызывается в LifecycleEvent.SERVER_STARTED.
-     * Проверяет, является ли сервер выделенным (Dedicated).
-     * Dedicated -> форсируем хардкорный пресет (Core).
-     * Integrated (одиночная игра) -> щадящий пресет (Vanilla+).
+     * Вызывается в LifecycleEvent.SERVER_STARTED (ДО первого входа игроков).
+     * Источник истины — данные мира (LifeXpGlobalData):
+     * - если пресет мира уже выбран и валиден -> применяет его к конфигу (перезаписывая игровые значения,
+     *   не затрагивая клиентские настройки) и сохраняет JSON только при реальном изменении;
+     * - если сохранённое имя пресета устарело/удалено -> логирует предупреждение и сбрасывает флаг
+     *   мира в «не выбран» без падения;
+     * - если пресет ещё не выбран -> конфиг не трогается, действуют дефолтные значения.
      */
     public static void onServerStarted(MinecraftServer server) {
-        if (!LifeXpConfig.INSTANCE.isPresetInitialized()) {
-            if (server.isDedicatedServer()) {
-                LifeXpPresets.applyCore();
-                LifeXpChallenge.LOGGER.info("[LIFE-XP] Dedicated server detected. Auto-configured HARDCORE (Core) preset.");
-            } else {
-                LifeXpPresets.applyVanillaPlus();
-                LifeXpChallenge.LOGGER.info("[LIFE-XP] Integrated server detected. Auto-configured LENIENT (Vanilla+) preset.");
-            }
-            LifeXpConfig.INSTANCE.setPresetInitialized(true);
-            LifeXpConfig.save();
+        if (server == null) return;
+        AttributeService.clearAllCache();
+        boolean applied = enforceWorldPreset(server);
+        if (!applied) {
+            LifeXpChallenge.LOGGER.info(
+                    "[LIFE-XP] World preset is not chosen yet ({} server). Waiting for authorized player selection.",
+                    server.isDedicatedServer() ? "dedicated" : "integrated"
+            );
         }
+    }
+
+    /**
+     * Принудительно применяет сохранённый пресет мира поверх текущих игровых параметров конфига.
+     * Используется при старте сервера и после /lifexp reload, чтобы ручные правки JSON не обходили пресет мира.
+     *
+     * @return true, если у мира был валидный пресет и он применён; false, если пресет не выбран (или был сброшен).
+     */
+    public static boolean enforceWorldPreset(MinecraftServer server) {
+        if (server == null) return false;
+        LifeXpGlobalData worldData = LifeXpGlobalData.get(server);
+        if (!worldData.isPresetChosen()) {
+            return false;
+        }
+
+        String presetName = worldData.getChosenPresetName();
+        if (!LifeXpPresets.isValidPreset(presetName)) {
+            LifeXpChallenge.LOGGER.warn(
+                    "[LIFE-XP] Saved world preset '{}' is unknown or was removed. Resetting world preset state to unselected.",
+                    presetName
+            );
+            worldData.clearPresetChoice();
+            return false;
+        }
+
+        String beforeSnapshot = LifeXpConfig.snapshotJson();
+        LifeXpPresets.apply(presetName);
+        AttributeService.clearAllCache();
+        boolean written = LifeXpConfig.saveIfChanged(beforeSnapshot);
+        LifeXpChallenge.LOGGER.info(
+                "[LIFE-XP] Applied saved world preset '{}' (config written: {}).",
+                presetName, written
+        );
+        return true;
     }
 
     /**
@@ -46,6 +83,34 @@ public final class PresetManager {
 //?}
 
     /**
+     * Проверка, является ли игрок владельцем (host) integrated-сервера (одиночный мир или мир, открытый по LAN).
+     */
+//? if >= 26.1 {
+    public static boolean isSingleplayerOwner(MinecraftServer server, ServerPlayer player) {
+        return server != null && !server.isDedicatedServer() && server.isSingleplayerOwner(player.nameAndId());
+    }
+//?} else {
+  /*public static boolean isSingleplayerOwner(MinecraftServer server, ServerPlayer player) {
+        return server != null && !server.isDedicatedServer() && server.isSingleplayerOwner(player.getGameProfile());
+    }*/
+//?}
+
+    /**
+     * Имеет ли игрок право выбрать пресет мира.
+     * В одиночном мире (включая LAN) — только владелец мира (host), независимо от читов/операторки.
+     * На выделенном сервере — только оператор (права уровня 2).
+     */
+    public static boolean canChoosePreset(ServerPlayer player) {
+        if (player == null) return false;
+        MinecraftServer server = player.level().getServer();
+        if (server == null) return false;
+        if (!server.isDedicatedServer()) {
+            return isSingleplayerOwner(server, player);
+        }
+        return hasOperatorPermissions(player);
+    }
+
+    /**
      * Проверка наличия тега выбора пресета у игрока.
      */
     public static boolean hasPresetTag(ServerPlayer player) {
@@ -57,17 +122,29 @@ public final class PresetManager {
     }
 
     /**
-     * Безопасное открытие меню выбора пресета при первом входе.
-     * Открывается ТОЛЬКО если игрок имеет права оператора (hasPermissions(2)).
-     * Обычные игроки не имеют доступа и сразу помечаются тегом, предотвращая открытие меню и эксплойт.
+     * Открытие меню выбора пресета при входе в мир, если пресет для этого мира ещё не выбран.
+     * Одиночный мир (integrated): открывает SingleplayerPresetScreen только владельцу мира.
+     * Выделенный сервер (dedicated): открывает PresetSelectionScreen оператору; обычные игроки помечаются тегом.
+     * Если на клиенте нет мода (canPlayerReceive == false), пакет не отправляется.
      */
     public static void checkAndPromptPreset(ServerPlayer player) {
-        if (!LifeXpConfig.INSTANCE.isPresetInitialized() && !hasPresetTag(player)) {
-            if (hasOperatorPermissions(player)) {
-                LifeXpNetworking.sendOpenPresetScreen(player);
-            } else {
-                player.addTag(LifeXpCommand.PRESET_TAG);
+        if (player == null) return;
+        MinecraftServer server = player.level().getServer();
+        if (server == null) return;
+
+        LifeXpGlobalData worldData = LifeXpGlobalData.get(server);
+        if (worldData.isPresetChosen()) {
+            return;
+        }
+
+        if (canChoosePreset(player)) {
+            if (!NetworkManager.canPlayerReceive(player, LifeXpNetworking.OpenPresetScreenPayload.TYPE)) {
+                return;
             }
+            boolean singleplayerMode = !server.isDedicatedServer();
+            LifeXpNetworking.sendOpenPresetScreen(player, singleplayerMode);
+        } else if (!hasPresetTag(player)) {
+            player.addTag(LifeXpCommand.PRESET_TAG);
         }
     }
 }

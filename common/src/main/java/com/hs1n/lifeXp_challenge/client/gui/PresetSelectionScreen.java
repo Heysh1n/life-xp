@@ -2,6 +2,7 @@ package com.hs1n.lifeXp_challenge.client.gui;
 
 import com.hs1n.lifeXp_challenge.network.LifeXpNetworking;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 //? if >= 26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
@@ -44,6 +45,7 @@ public class PresetSelectionScreen extends Screen {
     private static final int COLOR_PAGE_INDICATOR = 0xFFAAAAAA;
 
     private final List<PresetCard> presets = new ArrayList<>();
+    private final Screen backScreen;
     private int currentIndex = 0;
 
     private Button prevButton;
@@ -51,8 +53,22 @@ public class PresetSelectionScreen extends Screen {
     private Button selectButton;
 
     public PresetSelectionScreen() {
+        this(null);
+    }
+
+    public PresetSelectionScreen(Screen backScreen) {
         super(Component.translatable("lifexp.gui.preset.title"));
+        this.backScreen = backScreen;
         initPresetList();
+    }
+
+    private static void showScreen(Screen screen) {
+        Minecraft mc = Minecraft.getInstance();
+//? if >= 26.1 {
+        mc.setScreenAndShow(screen);
+//?} else {
+      /*mc.setScreen(screen);*/
+//?}
     }
 
     private void initPresetList() {
@@ -141,6 +157,15 @@ public class PresetSelectionScreen extends Screen {
                     }
                 }).bounds(cardX + CARD_WIDTH - 52, buttonY, 36, 20).build()
         );
+
+        if (this.backScreen != null) {
+            int backWidth = 140;
+            this.addRenderableWidget(
+                    Button.builder(Component.translatable("lifexp.gui.preset.back"), btn -> showScreen(this.backScreen))
+                            .bounds((this.width - backWidth) / 2, cardY + CARD_HEIGHT + 6, backWidth, 20)
+                            .build()
+            );
+        }
     }
 
     @Override

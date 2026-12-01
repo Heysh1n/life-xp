@@ -29,6 +29,9 @@ public abstract class PlayerDamageMixin {
         Player player = (Player) (Object) this;
         if (player instanceof ServerPlayer serverPlayer) {
             com.hs1n.lifeXp_challenge.service.AdvancementService.checkLifeOrDeath(serverPlayer);
+            if (amount > 0.0f) {
+                com.hs1n.lifeXp_challenge.fishing.FishingMinigameService.onPlayerDamaged(serverPlayer);
+            }
         }
     }
 //?} else {
@@ -46,6 +49,9 @@ public abstract class PlayerDamageMixin {
         Player player = (Player) (Object) this;
         if (player instanceof ServerPlayer serverPlayer) {
             com.hs1n.lifeXp_challenge.service.AdvancementService.checkLifeOrDeath(serverPlayer);
+            if (amount > 0.0f) {
+                com.hs1n.lifeXp_challenge.fishing.FishingMinigameService.onPlayerDamaged(serverPlayer);
+            }
         }
     }*/
 //?}

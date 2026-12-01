@@ -27,6 +27,7 @@ public class LifeXpConfig {
     private long presetLockedUntil = 0L;
 
     private final Map<String, AttributeConfigNode> nodes = new LinkedHashMap<>();
+    private final FishingMinigameConfig fishing = new FishingMinigameConfig();
 
     public LifeXpConfig() {
         initDefaults();
@@ -77,6 +78,7 @@ public class LifeXpConfig {
 
     public AttributeConfigNode getNode(String key) { return nodes.get(key); }
     public Map<String, AttributeConfigNode> getNodes() { return nodes; }
+    public FishingMinigameConfig getFishing() { return fishing; }
 
     public static void load() {
         if (Files.exists(CONFIG_PATH)) {
@@ -106,6 +108,9 @@ public class LifeXpConfig {
                             }
                         }
                     }
+                    if (root.has("fishing") && root.get("fishing").isJsonObject()) {
+                        config.fishing.fromJson(root.getAsJsonObject("fishing"));
+                    }
                     INSTANCE = config;
                 }
             } catch (IOException e) {
@@ -115,7 +120,7 @@ public class LifeXpConfig {
         save();
     }
 
-    public static void save() {
+    private static JsonObject buildJsonObject() {
         JsonObject root = new JsonObject();
         root.addProperty("maxLevel", INSTANCE.maxLevel);
         root.addProperty("showDeathCoordinates", INSTANCE.showDeathCoordinates);
@@ -137,10 +142,33 @@ public class LifeXpConfig {
             attrs.add(entry.getKey(), nj);
         }
         root.add("attributes", attrs);
+        root.add("fishing", INSTANCE.fishing.toJson());
+        return root;
+    }
 
+    /** Возвращает сериализованный снимок текущего конфига для проверки изменений без записи на диск. */
+    public static String snapshotJson() {
+        return GSON.toJson(buildJsonObject());
+    }
+
+    /** Сохраняет конфиг на диск только если содержимое реально изменилось относительно снимка. */
+    public static boolean saveIfChanged(String previousSnapshot) {
+        String currentJson = snapshotJson();
+        if (currentJson.equals(previousSnapshot)) {
+            return false;
+        }
+        writeJsonToDisk(currentJson);
+        return true;
+    }
+
+    public static void save() {
+        writeJsonToDisk(snapshotJson());
+    }
+
+    private static void writeJsonToDisk(String json) {
         try {
             Files.createDirectories(CONFIG_PATH.getParent());
-            Files.writeString(CONFIG_PATH, GSON.toJson(root));
+            Files.writeString(CONFIG_PATH, json);
         } catch (IOException e) {
             e.printStackTrace();
         }

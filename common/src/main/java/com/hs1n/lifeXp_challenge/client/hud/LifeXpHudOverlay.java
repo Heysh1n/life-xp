@@ -54,7 +54,7 @@ public class LifeXpHudOverlay {
             return;
         }
 
-        int maxLevel = config.getMaxLevel();
+        int maxLevel = com.hs1n.lifeXp_challenge.client.ClientNetworkingHelper.getEffectiveMaxLevel();
         if (maxLevel <= 0) {
             maxLevel = 1;
         }

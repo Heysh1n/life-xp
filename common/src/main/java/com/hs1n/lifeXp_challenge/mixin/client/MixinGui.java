@@ -32,7 +32,7 @@ public interface MixinGui {
             return originalColor;
         }
 
-        int maxLevel = LifeXpConfig.INSTANCE.getMaxLevel();
+        int maxLevel = com.hs1n.lifeXp_challenge.client.ClientNetworkingHelper.getEffectiveMaxLevel();
         if (maxLevel <= 0) {
             return originalColor;
         }
@@ -54,7 +54,7 @@ public interface MixinGui {
             return originalColor;
         }
 
-        int maxLevel = LifeXpConfig.INSTANCE.getMaxLevel();
+        int maxLevel = com.hs1n.lifeXp_challenge.client.ClientNetworkingHelper.getEffectiveMaxLevel();
         if (maxLevel <= 0) {
             return originalColor;
         }

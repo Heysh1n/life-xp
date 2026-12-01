@@ -46,7 +46,7 @@ public record AnomalyAnglerCondition() implements LootItemCondition {
     }
 
 //? if >= 26.3 {
-    private static boolean testHook(LootContext context) {
+    /*private static boolean testHook(LootContext context) {
         ItemStack tool = (ItemStack) context.getOptional(LootContextParams.TOOL);
         if (hasAnomalyAngler(tool)) return true;
         if (context.getOptional(LootContextParams.THIS_ENTITY) instanceof FishingHook hook && hook.getPlayerOwner() != null) {
@@ -54,11 +54,11 @@ public record AnomalyAnglerCondition() implements LootItemCondition {
                     || hasAnomalyAngler(hook.getPlayerOwner().getOffhandItem());
         }
         return false;
-    }
+    }*/
 //?}
 
 //? if >= 1.21.4 && < 26.3 {
-    /*private static boolean testHook(LootContext context) {
+    private static boolean testHook(LootContext context) {
         ItemStack tool = (ItemStack) context.getOptionalParameter(LootContextParams.TOOL);
         if (hasAnomalyAngler(tool)) return true;
         if (context.getOptionalParameter(LootContextParams.THIS_ENTITY) instanceof FishingHook hook && hook.getPlayerOwner() != null) {
@@ -66,7 +66,7 @@ public record AnomalyAnglerCondition() implements LootItemCondition {
                     || hasAnomalyAngler(hook.getPlayerOwner().getOffhandItem());
         }
         return false;
-    }*/
+    }
 //?}
 
 //? if <= 1.21.1 {

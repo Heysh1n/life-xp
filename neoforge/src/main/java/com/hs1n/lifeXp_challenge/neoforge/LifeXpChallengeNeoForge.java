@@ -21,6 +21,7 @@ public class LifeXpChallengeNeoForge {
         /*if (net.neoforged.fml.loading.FMLEnvironment.dist == Dist.CLIENT) {*/
         //?}
             modContainer.registerExtensionPoint(IConfigScreenFactory.class, (minecraft, parent) -> LifeXpConfigScreen.create(parent));
+            LifeXpChallengeClient.registerKeyMappings();
         }
         
         modEventBus.addListener(this::onClientSetup);

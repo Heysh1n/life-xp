@@ -110,9 +110,9 @@ public class DynamicXpBottleItem extends Item {
                     ItemStack emptyBottle = new ItemStack(Items.GLASS_BOTTLE);
                     if (!player.getInventory().add(emptyBottle)) {
 //? if >= 26.3 {
-                        player.drop(emptyBottle, false, net.minecraft.util.Prediction.SERVER_ONLY);
+                        /*player.drop(emptyBottle, false, net.minecraft.util.Prediction.SERVER_ONLY);*/
 //?} else {
-                        /*player.drop(emptyBottle, false);*/
+                        player.drop(emptyBottle, false);
 //?}
                     }
                 }

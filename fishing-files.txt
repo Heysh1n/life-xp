@@ -1,0 +1,43 @@
+=== untracked ===
+?? common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/ActiveFishingScreen.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/ClientFishingScreenFactory.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/DuelFishingScreen.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/FishingKeyMappings.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/FishingMinigameScreen.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/FishingSoundPlayer.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/client/gui/SingleplayerPresetScreen.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/config/FishingMinigameConfig.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/fishing/DuelModeHandler.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/fishing/DuelPatternGenerator.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingCatchTier.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingMinigameMode.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingMinigameService.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingMinigameValidator.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingModeHandler.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingModeRegistry.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingPatternGenerator.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingSoundTimbre.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/fishing/PianoModeHandler.java
+?? common/src/main/java/com/hs1n/lifeXp_challenge/network/FishingMinigamePayloads.java
+?? diffstat.txt
+?? fishing-files.txt
+
+=== строки в fishing ===
+   223 common/src/main/java/com/hs1n/lifeXp_challenge/fishing/DuelPatternGenerator.java
+    40 common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingCatchTier.java
+    57 common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingSoundTimbre.java
+  1067 common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingMinigameService.java
+   211 common/src/main/java/com/hs1n/lifeXp_challenge/fishing/DuelModeHandler.java
+    32 common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingModeHandler.java
+   223 common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingMinigameValidator.java
+   224 common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingPatternGenerator.java
+    37 common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingMinigameMode.java
+    36 common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingModeRegistry.java
+    43 common/src/main/java/com/hs1n/lifeXp_challenge/fishing/PianoModeHandler.java
+   963 common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/FishingMinigameScreen.java
+   230 common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/FishingKeyMappings.java
+    11 common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/ActiveFishingScreen.java
+    48 common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/ClientFishingScreenFactory.java
+  1693 common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/DuelFishingScreen.java
+   114 common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/FishingSoundPlayer.java
+  5252 total

@@ -15,21 +15,21 @@ import java.util.List;
  */
 public class SetLifeBottleDurabilityFunction extends LootItemConditionalFunction {
 //? if >= 26.3 {
-    public static final MapCodec<SetLifeBottleDurabilityFunction> CODEC = RecordCodecBuilder.mapCodec(
+    /*public static final MapCodec<SetLifeBottleDurabilityFunction> CODEC = RecordCodecBuilder.mapCodec(
             instance -> commonFields(instance).apply(instance, SetLifeBottleDurabilityFunction::new)
     );
 
     public SetLifeBottleDurabilityFunction(java.util.Optional<net.minecraft.core.Holder<LootItemCondition>> predicates) {
         super(predicates);
-    }
+    }*/
 //?} else {
-    /*public static final MapCodec<SetLifeBottleDurabilityFunction> CODEC = RecordCodecBuilder.mapCodec(
+    public static final MapCodec<SetLifeBottleDurabilityFunction> CODEC = RecordCodecBuilder.mapCodec(
             instance -> commonFields(instance).apply(instance, SetLifeBottleDurabilityFunction::new)
     );
 
     public SetLifeBottleDurabilityFunction(List<LootItemCondition> predicates) {
         super(predicates);
-    }*/
+    }
 //?}
 
 //? if >= 26.1 {

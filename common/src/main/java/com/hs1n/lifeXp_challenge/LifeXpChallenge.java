@@ -14,6 +14,8 @@ import dev.architectury.event.events.common.InteractionEvent;
 import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.event.events.common.EntityEvent;
+import dev.architectury.event.events.common.TickEvent;
+import com.hs1n.lifeXp_challenge.fishing.FishingMinigameService;
 import com.hs1n.lifeXp_challenge.service.KillStreakService;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -55,19 +57,24 @@ public class LifeXpChallenge {
         LifecycleEvent.SERVER_STARTED.register(PresetManager::onServerStarted);
 
         LifecycleEvent.SERVER_STOPPING.register(server -> {
+            FishingMinigameService.clearAllSessions();
             LifeXpGlobalData.get(server).saveAll(server);
         });
+
+        TickEvent.SERVER_POST.register(FishingMinigameService::tickServer);
 
         PlayerEvent.PLAYER_JOIN.register(player -> {
             if (player.level().getServer() != null) {
                 LifeXpGlobalData.get(player.level().getServer()).onPlayerJoin(player);
             }
-            AttributeService.recalculate(player);
+            AttributeService.recalculate(player, true);
+            com.hs1n.lifeXp_challenge.network.LifeXpNetworking.syncServerConfigToClient(player);
             KillStreakService.onPlayerJoin(player);
             PresetManager.checkAndPromptPreset(player);
         });
 
         PlayerEvent.PLAYER_QUIT.register(player -> {
+            FishingMinigameService.onPlayerQuit(player);
             if (player.level().getServer() != null) {
                 LifeXpGlobalData.get(player.level().getServer()).onPlayerQuit(player);
             }
@@ -81,14 +88,17 @@ public class LifeXpChallenge {
             if (player.level().getServer() != null) {
                 LifeXpGlobalData.get(player.level().getServer()).savePlayerData(player);
             }
+            PresetManager.checkAndPromptPreset(player);
         });
 
         PlayerEvent.CHANGE_DIMENSION.register((player, oldLevel, newLevel) -> {
+            FishingMinigameService.onPlayerChangeDimension(player);
             AttributeService.recalculate(player);
         });
 
         EntityEvent.LIVING_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer player) {
+                FishingMinigameService.onPlayerDeath(player);
                 com.hs1n.lifeXp_challenge.service.DeathTaxService.onPlayerDeath(player, source);
                 KillStreakService.resetStreak(player);
             }

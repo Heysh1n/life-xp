@@ -129,8 +129,12 @@ public final class LifeXpCommand {
     }
 
     private static int executeReload(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer server = ctx.getSource().getServer();
         LifeXpConfig.load();
-        int count = recalculateAllPlayers(ctx.getSource().getServer());
+        com.hs1n.lifeXp_challenge.service.PresetManager.enforceWorldPreset(server);
+        AttributeService.clearAllCache();
+        int count = recalculateAllPlayers(server);
+        com.hs1n.lifeXp_challenge.network.LifeXpNetworking.syncServerConfigToAll(server);
         ctx.getSource().sendSuccess(
                 () -> MessageUtils.prefixShort().append(Component.translatable("lifexp.command.reload.success", count)
                         .withStyle(ChatFormatting.GREEN)),
@@ -309,6 +313,7 @@ public final class LifeXpCommand {
         }
 
         String name = StringArgumentType.getString(ctx, "name");
+        String beforeSnapshot = LifeXpConfig.snapshotJson();
 
         if (!LifeXpPresets.apply(name)) {
             source.sendFailure(
@@ -317,13 +322,16 @@ public final class LifeXpCommand {
             return 0;
         }
 
-        // Перманентно выставляем тег игроку
+        // Перманентно выставляем тег игроку и отмечаем выбор пресета в данных мира
         if (player != null) {
             player.addTag(PRESET_TAG);
         }
+        com.hs1n.lifeXp_challenge.data.LifeXpGlobalData.get(source.getServer()).markPresetChosen(name);
 
-        LifeXpConfig.save();
+        LifeXpConfig.saveIfChanged(beforeSnapshot);
+        AttributeService.clearAllCache();
         int count = recalculateAllPlayers(source.getServer());
+        com.hs1n.lifeXp_challenge.network.LifeXpNetworking.syncServerConfigToAll(source.getServer());
         source.sendSuccess(
                 () -> MessageUtils.prefixShort().append(Component.translatable("lifexp.command.preset.applied", name, count)
                         .withStyle(ChatFormatting.GREEN)),
@@ -376,8 +384,11 @@ public final class LifeXpCommand {
     }
 
     private static int saveAndNotify(CommandContext<CommandSourceStack> ctx, String param, String value) {
+        MinecraftServer server = ctx.getSource().getServer();
         LifeXpConfig.save();
-        int count = recalculateAllPlayers(ctx.getSource().getServer());
+        AttributeService.clearAllCache();
+        int count = recalculateAllPlayers(server);
+        com.hs1n.lifeXp_challenge.network.LifeXpNetworking.syncServerConfigToAll(server);
         ctx.getSource().sendSuccess(
                 () -> MessageUtils.prefixShort().append(Component.translatable("lifexp.command.set.success", param, value)
                         .withStyle(ChatFormatting.GREEN)),
@@ -388,7 +399,7 @@ public final class LifeXpCommand {
     private static int recalculateAllPlayers(MinecraftServer server) {
         int count = 0;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            AttributeService.recalculate(player);
+            AttributeService.recalculate(player, true);
             count++;
         }
         return count;

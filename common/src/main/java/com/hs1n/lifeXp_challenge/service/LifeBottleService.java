@@ -182,9 +182,9 @@ public final class LifeBottleService {
 //?}
             ItemEntity entity = new ItemEntity(player.level(), player.getX(), spawnY, player.getZ(), filledBottle);
 //? if >= 26.3 {
-            entity.setPermanentlyInvulnerable(true);
+            /*entity.setPermanentlyInvulnerable(true);*/
 //?} else {
-            /*entity.setInvulnerable(true);*/
+            entity.setInvulnerable(true);
 //?}
             entity.setUnlimitedLifetime();
             entity.setPickUpDelay(10);
