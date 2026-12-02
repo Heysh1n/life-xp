@@ -47,6 +47,37 @@ In vanilla Minecraft, experience levels are mostly spent on enchanting and forgo
 
 ---
 
+## Showcase
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src=".github/media/fishing-osu.gif" alt="Rhythm Fishing: osu! Hit Circles mode" width="100%" /><br />
+      <sub><b>Rhythm Fishing:</b> osu! Hit Circles mode</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src=".github/media/mining-vein.gif" alt="XP Harvester: Ore Vein Mining" width="100%" /><br />
+      <sub><b>XP Harvester:</b> Ore Vein Mining</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src=".github/media/ui-preset-select.png" alt="World-Bound Preset Selection Screen" width="100%" /><br />
+      <sub><b>World-Bound Presets:</b> First-Join Selection Screen</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src=".github/media/ui-config-anchors.png" alt="YACL Config: Dynamic Mode Anchors (0–100%)" width="100%" /><br />
+      <sub><b>YACL Config:</b> Dynamic Mode Anchors (0–100%)</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  📸 View all screenshots & GIFs in the full <b><a href="https://github.com/Heysh1n/life-xp/wiki/Showcase-&amp;-Gallery">Showcase &amp; Gallery</a></b> on the GitHub Wiki.
+</p>
+
+---
+
 ## 📦 Installation & Requirements
 
 ### Supported Versions & Requirements
