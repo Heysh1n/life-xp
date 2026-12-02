@@ -1,28 +1,28 @@
-# Архитектура сборки: LIFE-XP Challenge (Stonecutter + Architectury)
+# Build Architecture: LIFE-XP Challenge (Stonecutter + Architectury)
 
 **Tags:** `#MinecraftModding`, `#Gradle`, `#Stonecutter`, `#Architectury`, `#Java_Toolchain`, `#MultiVersion`
 
 ---
 
-## 1. Обзор архитектуры
+## 1. Architecture Overview
 
-Проект использует монорепозиторную структуру с единым исходным кодом для поддержки нескольких версий Minecraft (**1.21.1, 1.21.4, 26.1, 26.2, 26.3**) и двух основных платформ (**Fabric** и **NeoForge**) со 100% паритетом функционала.
+The project uses a monorepo structure with a shared source codebase to support multiple Minecraft versions (**1.21.1, 1.21.4, 26.1, 26.2, 26.3**) and two primary platforms (**Fabric** and **NeoForge**) with 100% feature parity.
 
-Контроль версий, конфигурации зависимостей и условная компиляция осуществляются связкой **Stonecutter v0.5.1** и **Architectury Plugin/Loom**:
-* **Единый общий код (Single Source of Truth):** `common/src/main/java`.
-* **Платформо-зависимый код:** `fabric/` и `neoforge/`.
-* **Управление свойствами версий:** изолировано в директории `versions/<version>/gradle.properties`.
-* **Препроцессинг комментариев:** кастомный препроцессор `gradle/stonecutter-processor.gradle` с поддержкой операторов сравнения (`>=`, `<=`, `>`, `<`, `==`, `!=`) и логических связок (`&&`, `||`).
+Version control, dependency configuration, and conditional compilation are handled through **Stonecutter v0.5.1** and the **Architectury Plugin/Loom**:
+* **Shared source code (Single Source of Truth):** `common/src/main/java`.
+* **Platform-specific code:** `fabric/` and `neoforge/`.
+* **Version property management:** isolated in `versions/<version>/gradle.properties`.
+* **Comment preprocessing:** custom preprocessor `gradle/stonecutter-processor.gradle`, supporting comparison operators (`>=`, `<=`, `>`, `<`, `==`, `!=`) and logical operators (`&&`, `||`).
 
 ---
 
-## 2. Динамический Java Toolchain
+## 2. Dynamic Java Toolchain
 
-Среда сборки Gradle автоматически настраивает Java Toolchain и флаг компилятора `--release` в зависимости от целевой версии Minecraft:
-* **Java 21:** Ветка `1.21.x` (`1.21.1`, `1.21.4`).
-* **Java 25:** Ветка `26.x` (`26.1`, `26.2`, `26.3`).
+The Gradle build environment automatically configures the Java Toolchain and the `--release` compiler flag based on the target Minecraft version:
+* **Java 21:** `1.21.x` branch (`1.21.1`, `1.21.4`).
+* **Java 25:** `26.x` branch (`26.1`, `26.2`, `26.3`).
 
-Определение происходит на этапе конфигурации Gradle:
+The target version is determined during Gradle configuration:
 ```groovy
 def mcVersion = rootProject.findProperty("minecraft_version") ?: ""
 def targetJavaVersion = mcVersion.startsWith("26.") ? 25 : 21
@@ -39,56 +39,56 @@ tasks.withType(JavaCompile).configureEach {
 
 ---
 
-## 3. Матричный билд-пайплайн и CLI команды
+## 3. Matrix Build Pipeline and CLI Commands
 
-### 3.1. Основные команды разработчика
+### 3.1. Primary Developer Commands
 
-| Команда | Описание |
+| Command | Description |
 |---|---|
-| `./gradlew build` | Запуск автоматической **мульти-сборки всех 5 версий подряд** с формированием итогового консольного отчёта. |
-| `./gradlew -to <версия>` | Переключение рабочей среды IDE и активного контекста на указанную версию (например, `./gradlew -to 1.21.1`). |
-| `./gradlew to <версия>` | Альтернативный синтаксис переключения версии (например, `./gradlew to 26.2`). |
-| `./gradlew -PsingleBuild=true build` | Сборка артефактов **только для текущей активной версии**. |
+| `./gradlew build` | Runs an automatic **multi-build for all five versions in sequence** and produces a final console report. |
+| `./gradlew -to <version>` | Switches the IDE workspace and active context to the specified version (for example, `./gradlew -to 1.21.1`). |
+| `./gradlew to <version>` | Alternative syntax for switching versions (for example, `./gradlew to 26.2`). |
+| `./gradlew -PsingleBuild=true build` | Builds artifacts **only for the currently active version**. |
 
-### 3.2. Логика работы мульти-билда (`runMultiBuild`)
-1. Сборщик последовательно переключает свойства проекта через `to <ver>`.
-2. Компилирует проект под нужной версией Java Toolchain.
-3. Применяет правильные маппинги через Loom:
-   - Для обфусцированных версий (`1.21.x`): `apply plugin: "dev.architectury.loom"`, `mappings loom.officialMojangMappings()`, `remapJar`.
-   - Для необфусцированных версий (`26.x`): `apply plugin: "dev.architectury.loom-no-remap"`, `shadowJar`.
-4. **Экспорт и роутинг артефактов:**
-   Готовые `.jar` файлы автоматически переименовываются и сохраняются по маске:
+### 3.2. Multi-Build Logic (`runMultiBuild`)
+1. The builder switches project properties sequentially using `to <ver>`.
+2. It compiles the project with the appropriate Java Toolchain.
+3. It applies the correct Loom mappings:
+   - For obfuscated versions (`1.21.x`): `apply plugin: "dev.architectury.loom"`, `mappings loom.officialMojangMappings()`, `remapJar`.
+   - For unobfuscated versions (`26.x`): `apply plugin: "dev.architectury.loom-no-remap"`, `shadowJar`.
+4. **Artifact Export and Routing:**
+   Completed `.jar` files are automatically renamed and stored using the following pattern:
    ```text
    releases/<minecraft_version>/<platform>/LifeXPChallenge-<mod_version>-<platform>-<minecraft_version>.jar
    ```
-5. **Отказоустойчивость:** Падение сборки одной из версий не прерывает сборку остальных; в конце выводится сводная таблица статусов (`[✓] УСПЕШНО` / `[✗] ОШИБКА`).
-6. **Восстановление окружения:** После завершения цикла сборки рабочее окружение возвращается к исходной активной версии.
+5. **Fault Tolerance:** Failure to build one version does not stop the remaining builds; a final status table is displayed at the end (`[✓] SUCCESS` / `[✗] ERROR`).
+6. **Environment Restoration:** After the build cycle completes, the workspace is restored to the originally active version.
 
 ---
 
-## 4. Карта миграции API Mojang & Known Differences
+## 4. Mojang API Migration Map and Known Differences
 
-При написании единого кода через препроцессор Stonecutter `//? if` учитываются следующие ключевые различия API между `1.21.x` и `26.x`:
+When writing shared code with the Stonecutter `//? if` preprocessor, account for the following major API differences between `1.21.x` and `26.x`:
 
-| Аспект API | 1.21.1 | 1.21.4 | 26.x (26.1 / 26.2 / 26.3) |
+| API Aspect | 1.21.1 | 1.21.4 | 26.x (26.1 / 26.2 / 26.3) |
 |---|---|---|---|
-| **Идентификаторы** | `ResourceLocation` | `ResourceLocation` | `Identifier` (в 26.x класс `Identifier` заменяет `ResourceLocation`) |
-| **Взаимодействие предметов (`use`)** | `InteractionResultHolder<ItemStack>` | `InteractionResult` | `InteractionResult` |
-| **Анимация использования** | `UseAnim` | `ItemUseAnimation` | `ItemUseAnimation` |
-| **Тултипы (`appendHoverText`)** | `(ItemStack, TooltipContext, List<Component>, TooltipFlag)` | `(ItemStack, TooltipContext, List<Component>, TooltipFlag)` | `(ItemStack, TooltipContext, TooltipDisplay, Consumer<Component>, TooltipFlag)` |
-| **Зажатие клавиши Shift** | `Screen.hasShiftDown()` | `Screen.hasShiftDown()` | `Minecraft.getInstance().hasShiftDown()` |
-| **Высота мира** | `level.getMinBuildHeight()` | `level.getMinY()` | `level.getMinY()` |
+| **Identifiers** | `ResourceLocation` | `ResourceLocation` | `Identifier` (`Identifier` replaces `ResourceLocation` in 26.x) |
+| **Item use interaction (`use`)** | `InteractionResultHolder<ItemStack>` | `InteractionResult` | `InteractionResult` |
+| **Use animation** | `UseAnim` | `ItemUseAnimation` | `ItemUseAnimation` |
+| **Tooltips (`appendHoverText`)** | `(ItemStack, TooltipContext, List<Component>, TooltipFlag)` | `(ItemStack, TooltipContext, List<Component>, TooltipFlag)` | `(ItemStack, TooltipContext, TooltipDisplay, Consumer<Component>, TooltipFlag)` |
+| **Shift key held** | `Screen.hasShiftDown()` | `Screen.hasShiftDown()` | `Minecraft.getInstance().hasShiftDown()` |
+| **World height** | `level.getMinBuildHeight()` | `level.getMinY()` | `level.getMinY()` |
 | **GameRules** | `level.getGameRules().getBoolean(...)` | `serverLevel.getGameRules().getBoolean(...)` | `serverLevel.getGameRules().get(GameRules.KEEP_INVENTORY)` |
-| **Отправка сообщений чата** | `player.displayClientMessage(..., false)` | `player.displayClientMessage(..., false)` | `player.sendSystemMessage(...)` |
-| **Рендеринг виньетки GUI** | `RenderSystem.enableBlend()` + `guiGraphics.blit(...)` | `guiGraphics.blit(RenderType::guiTextured, ...)` | `guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ...)` |
-| **Параметры LootContext** | `context.getParamOrNull(...)` | `context.getOptionalParameter(...)` | `getOptionalParameter` (26.1/26.2), `getOptional` (>= 26.3) |
+| **Chat message delivery** | `player.displayClientMessage(..., false)` | `player.displayClientMessage(..., false)` | `player.sendSystemMessage(...)` |
+| **GUI vignette rendering** | `RenderSystem.enableBlend()` + `guiGraphics.blit(...)` | `guiGraphics.blit(RenderType::guiTextured, ...)` | `guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ...)` |
+| **LootContext parameters** | `context.getParamOrNull(...)` | `context.getOptionalParameter(...)` | `getOptionalParameter` (26.1/26.2), `getOptional` (>= 26.3) |
 | **Loot Type / Codec** | `getType()` (`LootItemConditionType`) | `getType()` (`LootItemConditionType`) | `codec()` (`MapCodec`) |
-| **Architectury RIGHT_CLICK_BLOCK** | Возвращает `EventResult` | Возвращает `InteractionResult` (`.asMinecraft()`) | Возвращает `EventResult` |
+| **Architectury RIGHT_CLICK_BLOCK** | Returns `EventResult` | Returns `InteractionResult` (`.asMinecraft()`) | Returns `EventResult` |
 
 ---
 
-## 5. Правила работы с препроцессором Stonecutter
+## 5. Stonecutter Preprocessor Rules
 
-1. **Без вложенных условий:** Stonecutter и встроенный парсер обрабатывают код построчно. Вложенные блоки `//? if` ломают границы комментариев. Любые вариативные вызовы оформляются отдельными плоскими вспомогательными методами (`isShiftDown()`, `getLootParam()`, `renderVignette()`).
-2. **Поддержка связок:** Разрешены условия вида `//? if >= 1.21.4 && < 26.3 {` благодаря обновлённому обработчику `StonecutterProcessor.evalCondition`.
-3. **Строгая независимость веток:** Все ветки комментариев (`/* ... */`) должны быть синтаксически валидными для своей целевой версии Java/Minecraft.
+1. **No nested conditions:** Stonecutter and the built-in parser process code line by line. Nested `//? if` blocks break comment boundaries. Any variant calls must be implemented in separate, flat helper methods (`isShiftDown()`, `getLootParam()`, `renderVignette()`).
+2. **Logical operators supported:** Conditions such as `//? if >= 1.21.4 && < 26.3 {` are supported by the updated `StonecutterProcessor.evalCondition` handler.
+3. **Strict branch independence:** Every comment branch (`/* ... */`) must be syntactically valid for its target Java/Minecraft version.
