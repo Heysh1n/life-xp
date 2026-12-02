@@ -5,10 +5,11 @@
 [![Mod Version](https://img.shields.io/badge/Version-1.6.4-blue?logo=semver&logoColor=white)](https://github.com/Heysh1n/life-xp/releases)
 [![Minecraft Versions](https://img.shields.io/badge/Minecraft-1.21.1%20%7C%201.21.4%20%7C%2026.1%E2%80%9326.3-green?logo=minecraft&logoColor=white)](https://minecraft.net)
 [![Mod Loaders](https://img.shields.io/badge/Mod%20Loaders-Fabric%20%7C%20NeoForge-orange?logo=minecraft&logoColor=white)](https://modrinth.com)
-[![Architectury API](https://img.shields.io/badge/Architectury-API-red)](https://modrinth.com/mod/architectury-api)
-[![Stonecutter](https://img.shields.io/badge/Stonecutter-Multi--Version-teal)](https://stonecutter.kikugie.dev)
-[![Wiki](https://img.shields.io/badge/Documentation-GitHub%20Wiki-purple?logo=gitbook&logoColor=white)](https://github.com/Heysh1n/life-xp/wiki)
+
+[![Wiki](https://img.shields.io/badge/Wikipedia%20(EN)-purple?logo=gitbook&logoColor=white)](https://github.com/Heysh1n/life-xp/wiki)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+🌐 **Language:** [English](README.md) | [Русский](README.ru.md) | [Türkçe](README.tr.md)
 
 *Survive, scale, and conquer. Turn your experience points into your most vital survival resource.*
 
@@ -47,7 +48,7 @@ In vanilla Minecraft, experience levels are mostly spent on enchanting and forgo
 
 ---
 
-## Showcase
+## 📸 Showcase
 
 <table>
   <tr>
@@ -73,7 +74,7 @@ In vanilla Minecraft, experience levels are mostly spent on enchanting and forgo
 </table>
 
 <p align="center">
-  📸 View all screenshots & GIFs in the full <b><a href="https://github.com/Heysh1n/life-xp/wiki/Showcase-&amp;-Gallery">Showcase &amp; Gallery</a></b> on the GitHub Wiki.
+  📸 View all screenshots &amp; GIFs in the full <b><a href="https://github.com/Heysh1n/life-xp/wiki/Showcase-&amp;-Gallery">Showcase &amp; Gallery</a></b> on the GitHub Wiki.
 </p>
 
 ---
@@ -86,7 +87,6 @@ In vanilla Minecraft, experience levels are mostly spent on enchanting and forgo
 * **Mod Loaders:** `Fabric` and `NeoForge`
 * **Java:** `Java 25+` for Minecraft `26.1`–`26.3` · `Java 21+` for Minecraft `1.21.1` / `1.21.4`
 
-
 ### Fabric Installation
 
 1. Install **Fabric Loader** matching your target Minecraft version.
@@ -95,7 +95,7 @@ In vanilla Minecraft, experience levels are mostly spent on enchanting and forgo
    * [Fabric API](https://modrinth.com/mod/fabric-api)
    * [YetAnotherConfigLib (YACL) v3](https://modrinth.com/mod/yacl)
    * *(Optional, Recommended)* [Mod Menu](https://modrinth.com/mod/modmenu), [JEI](https://modrinth.com/mod/jei), or [EMI](https://modrinth.com/mod/emi)
-3. Drop into `mods/`.
+3. Drop the mod JAR into `.minecraft/mods/`.
 
 ### NeoForge Installation
 
@@ -104,7 +104,26 @@ In vanilla Minecraft, experience levels are mostly spent on enchanting and forgo
    * [Architectury API (NeoForge)](https://modrinth.com/mod/architectury-api)
    * [YetAnotherConfigLib (YACL) v3](https://modrinth.com/mod/yacl)
    * *(Optional, Recommended)* [JEI](https://modrinth.com/mod/jei) or [EMI](https://modrinth.com/mod/emi)
-3. Drop into `mods/`.
+3. Drop the mod JAR into `.minecraft/mods/`.
+
+---
+
+## 🛠️ Building from Source
+
+The project uses a unified **Stonecutter + Architectury Loom** multi-version build pipeline. Gradle automatically selects **Java 21** for `1.21.x` and **Java 25** for `26.x`.
+
+```bash
+# Build all 5 Minecraft versions (Fabric & NeoForge) in sequence
+./gradlew build
+
+# Switch the active Stonecutter workspace to a specific Minecraft version
+./gradlew -to 26.3
+
+# Build artifacts only for the currently active version
+./gradlew -PsingleBuild=true build
+```
+
+Built JARs are exported to `releases/<minecraft_version>/<platform>/`. See [docs/BUILD_ARCHITECTURE.md](docs/BUILD_ARCHITECTURE.md) for full pipeline details and Mojang API migration notes.
 
 ---
 
@@ -210,6 +229,7 @@ The **XP-Shield** absorbs incoming damage *after* armor calculations by burning 
 
 ```text
 LIFE-XP-Challenge-Architectury/
+├── .github/media/                 # Showcase GIFs, UI screenshots & item/recipe media
 ├── common/src/main/java/com/hs1n/lifeXp_challenge/
 │   ├── client/
 │   │   ├── config/                # 5 YACL v3 tabs: LifeXpConfigScreen (live rebuild), ConfigPresetsGeneralTab,
@@ -243,6 +263,7 @@ LIFE-XP-Challenge-Architectury/
 │   ├── network/                   # Architectury S2C/C2S payloads (presets, streaks, config sync, fishing)
 │   └── service/                   # PresetManager, StoryEventManager, XpHarvesterService, OreVeinMinerService,
 │                                  # DeathTaxService, KillStreakService, AttributeService, XpShieldService, etc.
+├── docs/                          # Build architecture & Mojang API migration reference
 ├── fabric/                        # Fabric Loader entrypoints & Mod Menu integration
 ├── neoforge/                      # NeoForge entrypoints & IConfigScreenFactory
 └── versions/                      # Stonecutter version properties (1.21.1, 1.21.4, 26.1, 26.2, 26.3)
@@ -252,7 +273,15 @@ LIFE-XP-Challenge-Architectury/
 
 ## 📚 Documentation
 
-For technical documentation, build architecture, mixin pipelines, and math references, see [docs/BUILD_ARCHITECTURE.md](docs/BUILD_ARCHITECTURE.md) and the **[GitHub Wiki](https://github.com/Heysh1n/life-xp/wiki)**!
+Explore the full documentation on the **[GitHub Wiki](https://github.com/Heysh1n/life-xp/wiki)**:
+
+* **[Wiki Home](https://github.com/Heysh1n/life-xp/wiki)** — Overview, installation, quick reference, and FAQ
+* **[Showcase & Gallery](https://github.com/Heysh1n/life-xp/wiki/Showcase-&-Gallery)** — Full gallery of gameplay GIFs and UI screenshots
+* **[Mechanics & Combat](https://github.com/Heysh1n/life-xp/wiki/Mechanics-&-Combat)** — Attribute scaling math, Rhythm Fishing, XP-Shield alchemy, Kill Streaks, Smart Death Tax, and HUD
+* **[Items & Artifacts](https://github.com/Heysh1n/life-xp/wiki/Items-&-Artifacts)** — Shield Core, Life Bottle, and Dynamic XP Bottle recipes & mechanics
+* **[Configuration & Presets](https://github.com/Heysh1n/life-xp/wiki/Configuration-&-Presets)** — World-bound presets, first-join UI, YACL settings, and JSON schema
+* **[Developer Internals](https://github.com/Heysh1n/life-xp/wiki/Developer-Internals)** — Multi-loader architecture, mixin pipeline, networking, and rhythm fishing internals
+* **[Build Architecture](docs/BUILD_ARCHITECTURE.md)** — Stonecutter matrix build pipeline and Mojang API migration map
 
 ---
 

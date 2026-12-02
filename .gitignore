@@ -37,3 +37,7 @@ options.txt
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Embedded GitHub Wiki repository (isolated git repo)
+.wiki/
+/wiki/
