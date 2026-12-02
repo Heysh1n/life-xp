@@ -40,7 +40,7 @@ def availableVersions = versionsDir.exists() ? (versionsDir.listFiles()?.findAll
 }?.collect { it.name }?.sort() ?: []) : []
 
 // Функция синхронизации свойств версии в gradle.properties и stonecutter.gradle
-def syncVersionProperties = { String targetVer ->
+def syncVersionProperties = { String targetVer, boolean quiet = false ->
     File verPropsFile = file("versions/${targetVer}/gradle.properties")
     if (!verPropsFile.exists()) {
         throw new GradleException("Версия '${targetVer}' не найдена в папке versions/! Доступные версии: ${availableVersions.join(', ')}")
@@ -87,13 +87,11 @@ def syncVersionProperties = { String targetVer ->
     }
 
     // Обработка условных комментариев Stonecutter (//? if ...)
-    preprocessSourceFiles(targetVer)
+    preprocessSourceFiles(targetVer, quiet)
 
-    println "=================================================="
-    println "✓ Успешно переключено на Minecraft ${targetVer}"
-    println "  Обновлены: gradle.properties, stonecutter.gradle"
-    println "  Для сборки запустите: ./gradlew build"
-    println "=================================================="
+    if (!quiet) {
+        println "[Stonecutter] Active target -> Minecraft ${targetVer}"
+    }
 }
 
 // ── Определение запрошенной версии и ранняя синхронизация ──
@@ -117,7 +115,8 @@ if (!requestedTargetVer) {
 }
 
 if (requestedTargetVer) {
-    syncVersionProperties(requestedTargetVer.toString().trim())
+    def quietSwitch = project.hasProperty("singleBuild") && project.property("singleBuild").toString() == "true"
+    syncVersionProperties(requestedTargetVer.toString().trim(), quietSwitch)
 }
 
 // ── Определение версии Java Toolchain в зависимости от версии Minecraft ──
@@ -179,7 +178,7 @@ subprojects {
     }
 }
 
-// ── Кастомный роутинг артефактов (remapJar / shadowJar) для fabric и neoforge ──
+// ── Кастомный роутинг артефактов (remapJar / shadowJar) строго в releases/fabric и releases/neoforge ──
 subprojects {
     if (project.name == "fabric" || project.name == "neoforge") {
         afterEvaluate {
@@ -191,7 +190,7 @@ subprojects {
                 def currentModVer = rootProject.findProperty("mod_version") ?: ""
 
                 finalJarTask.archiveFileName.set("life_xp_challenge-v${currentModVer}-${platform}-mc${currentMc}.jar")
-                finalJarTask.destinationDirectory.set(rootProject.layout.projectDirectory.dir("releases/${currentMc}/${platform}"))
+                finalJarTask.destinationDirectory.set(rootProject.layout.projectDirectory.dir("releases/${platform}"))
             }
         }
     }
@@ -206,72 +205,135 @@ if (project == rootProject) {
 
     if (isMultiBuild) {
         subprojects {
-            tasks.matching { it.name in ["build", "assemble", "classes", "jar", "shadowJar", "remapJar"] }.configureEach {
+            tasks.configureEach {
                 enabled = false
             }
         }
     }
 
+    def formatFileSize = { long bytes ->
+        if (bytes >= 1024L * 1024L) {
+            return String.format(Locale.ROOT, "%.2f MB", bytes / (1024.0 * 1024.0))
+        }
+        return String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0)
+    }
+
     def runMultiBuild = {
         def originalMc = rootProject.findProperty("minecraft_version")?.toString() ?: "26.2"
+        def currentModVer = rootProject.findProperty("mod_version")?.toString() ?: ""
         def preferredOrder = ["26.2", "26.1", "26.3", "1.21.4", "1.21.1"]
         def targetVersions = preferredOrder.findAll { availableVersions.contains(it) } +
                              availableVersions.findAll { !preferredOrder.contains(it) }
 
-        println "\n" + "=" * 68
-        println "        МУЛЬТИ-ВЕРСИОННАЯ СБОРКА: ПРОВЕРКА ВСЕХ ВЕРСИЙ"
-        println "  Версии к проверке: ${targetVersions.join(', ')}"
-        println "=" * 68
+        // Очищаем старые артефакты и устаревшие вложенные папки версий в releases/
+        File releasesRoot = file("releases")
+        releasesRoot.mkdirs()
+        releasesRoot.listFiles()?.each { File entry ->
+            if (entry.isDirectory() && !(entry.name in ["fabric", "neoforge"])) {
+                entry.deleteDir()
+            }
+        }
+        ["fabric", "neoforge"].each { platform ->
+            File dir = new File(releasesRoot, platform)
+            if (dir.exists()) {
+                dir.listFiles()?.findAll { it.isFile() && it.name.endsWith(".jar") }?.each { it.delete() }
+            } else {
+                dir.mkdirs()
+            }
+        }
 
-        Map<String, String> results = [:]
+        // Формируем корректный аргумент org.gradle.jvmargs для дочерних процессов
+        String childJvmArgs = System.getProperty("org.gradle.jvmargs")
+        if (!childJvmArgs) {
+            def configuredJvmArgs = rootProject.findProperty("org.gradle.jvmargs")?.toString() ?: ""
+            def trustStoreMatcher = (configuredJvmArgs =~ /-Djavax\.net\.ssl\.trustStore=(\S+)/)
+            if (trustStoreMatcher.find() && !new File(trustStoreMatcher.group(1)).exists()) {
+                childJvmArgs = "-Xmx4G -Dfile.encoding=UTF-8"
+            }
+        }
+
+        boolean isWindows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")
         int total = targetVersions.size()
+
+        println ""
+        println "LIFE-XP Challenge v${currentModVer} — multi-version build (${total} targets)"
+        println "Targets: ${targetVersions.join(', ')} (fabric + neoforge)"
+        println ""
+
+        Map<String, String> results = new LinkedHashMap<>()
+        List<String> failedVersions = []
+        long multiStartNs = System.nanoTime()
         int count = 0
 
         targetVersions.each { ver ->
             count++
-            println "\n" + "-" * 68
-            println ">>> [${count}/${total}] Проверка и сборка для Minecraft ${ver}..."
-            println "-" * 68
+            long verStartNs = System.nanoTime()
 
-            def process = new ProcessBuilder("./gradlew", "-PsingleBuild=true", "to", ver, "build", "--console=plain")
-                .directory(rootDir)
-                .inheritIO()
-                .start()
+            List<String> cmd = isWindows ? ["cmd", "/c", "gradlew.bat"] : ["./gradlew"]
+            cmd.addAll(["-q", "-PsingleBuild=true", "to", ver.toString(), "build", "--console=plain"])
+            if (childJvmArgs) {
+                cmd.add("-Dorg.gradle.jvmargs=${childJvmArgs}".toString())
+            }
+
+            ProcessBuilder pb = new ProcessBuilder(cmd.collect { it.toString() })
+                    .directory(rootDir)
+                    .redirectErrorStream(true)
+            Process process = pb.start()
+
+            StringBuilder capturedLog = new StringBuilder()
+            process.inputStream.withReader("UTF-8") { reader ->
+                String line
+                while ((line = reader.readLine()) != null) {
+                    capturedLog.append(line).append('\n')
+                }
+            }
             int exitCode = process.waitFor()
+            String elapsed = String.format(Locale.ROOT, "%.1fs", (System.nanoTime() - verStartNs) / 1_000_000_000.0d)
 
-            if (exitCode == 0) {
-                results[ver] = "SUCCESS"
-                println "\n>>> [${ver}] [✓] УСПЕШНО СОБРАНО -> releases/${ver}/"
+            File fabricJar = new File(releasesRoot, "fabric/life_xp_challenge-v${currentModVer}-fabric-mc${ver}.jar")
+            File neoforgeJar = new File(releasesRoot, "neoforge/life_xp_challenge-v${currentModVer}-neoforge-mc${ver}.jar")
+
+            if (exitCode == 0 && fabricJar.exists() && neoforgeJar.exists()) {
+                results[ver] = "OK"
+                println String.format(Locale.ROOT, "  [%d/%d] mc %-6s -> fabric + neoforge ... OK (%s)", count, total, ver, elapsed)
             } else {
                 results[ver] = "FAILED"
-                println "\n>>> [${ver}] [✗] ОШИБКА СБОРКИ (пропускаем к следующей версии)"
+                failedVersions.add(ver)
+                println String.format(Locale.ROOT, "  [%d/%d] mc %-6s -> fabric + neoforge ... FAILED (%s)", count, total, ver, elapsed)
+                String logText = capturedLog.toString().trim()
+                if (!logText.isEmpty()) {
+                    println "    --- build log (mc ${ver}) ---"
+                    logText.readLines().each { String l -> println "    ${l}" }
+                    println "    --- end log (mc ${ver}) ---"
+                } else if (exitCode == 0) {
+                    println "    Expected release JARs missing for mc ${ver}."
+                }
             }
         }
 
-        // Возвращаем рабочее окружение к исходной версии
+        // Возвращаем рабочее окружение к исходной версии без лишнего шума
         if (originalMc && availableVersions.contains(originalMc)) {
-            syncVersionProperties(originalMc)
+            syncVersionProperties(originalMc, true)
         }
 
-        println "\n" + "=" * 68
-        println "                 СВОДКА МУЛЬТИ-СБОРКИ"
-        println "=" * 68
-        int successCount = 0
-        int failCount = 0
-        results.each { ver, status ->
-            if (status == "SUCCESS") {
-                successCount++
-                println String.format("  [✓] Minecraft %-8s : УСПЕШНО  (releases/%s/)", ver, ver)
-            } else {
-                failCount++
-                println String.format("  [✗] Minecraft %-8s : ОШИБКА   (см. лог выше)", ver)
+        int successCount = results.values().count { it == "OK" }
+        String totalElapsed = String.format(Locale.ROOT, "%.1fs", (System.nanoTime() - multiStartNs) / 1_000_000_000.0d)
+
+        println ""
+        println "Summary: ${successCount}/${total} OK in ${totalElapsed} | active: ${originalMc}"
+        ["fabric", "neoforge"].each { platform ->
+            File dir = new File(releasesRoot, platform)
+            def jars = dir.exists() ? (dir.listFiles()?.findAll { it.isFile() && it.name.endsWith(".jar") }?.sort { it.name } ?: []) : []
+            println "  releases/${platform}/ (${jars.size()} files)"
+            jars.each { File jar ->
+                println String.format(Locale.ROOT, "    %-48s %s", jar.name, formatFileSize(jar.length()))
             }
         }
-        println "=" * 68
-        println "Итог: ${successCount} из ${total} версий собраны успешно!"
-        println "Все готовые JAR-файлы сохранены в папке releases/"
-        println "Текущая активная версия в проекте: Minecraft ${originalMc}"
-        println "=" * 68 + "\n"
+        println ""
+
+        if (!failedVersions.isEmpty()) {
+            throw new GradleException("Multi-version build failed for ${failedVersions.size()}/${total} targets: ${failedVersions.join(', ')}")
+        }
     }
 
     tasks.register("to") {
@@ -279,12 +341,11 @@ if (project == rootProject) {
         description = "Переключение версии: ./gradlew to <версия> или ./gradlew to -Pto=<версия>"
         doLast {
             if (!requestedTargetVer) {
-                println "Использование: ./gradlew to <версия>  (например: ./gradlew to 26.1)"
-                println "Или:           ./gradlew to -Pto=<версия>"
-                println "Доступные версии: ${availableVersions.join(', ')}"
+                println "Usage: ./gradlew to <version>  (available: ${availableVersions.join(', ')})"
                 return
             }
-            syncVersionProperties(requestedTargetVer.toString().trim())
+            def quietSwitch = project.hasProperty("singleBuild") && project.property("singleBuild").toString() == "true"
+            syncVersionProperties(requestedTargetVer.toString().trim(), quietSwitch)
         }
     }
 

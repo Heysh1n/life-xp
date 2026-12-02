@@ -54,7 +54,7 @@ In vanilla Minecraft, experience levels are mostly spent on enchanting and forgo
 * **Minecraft Versions:** `1.21.1`, `1.21.4`, `26.1`, `26.2`, `26.3`
 * **Mod Loaders:** `Fabric` and `NeoForge`
 * **Java:** `Java 25+` for Minecraft `26.1`–`26.3` · `Java 21+` for Minecraft `1.21.1` / `1.21.4`
-* **Release JAR Format:** `life_xp_challenge-v<modVersion>-<loader>-mc<mcVersion>.jar`
+* **Release Layout & Naming:** `releases/fabric/` and `releases/neoforge/` → `life_xp_challenge-v<modVersion>-<loader>-mc<mcVersion>.jar`
 
 ### Fabric Installation
 
@@ -64,7 +64,7 @@ In vanilla Minecraft, experience levels are mostly spent on enchanting and forgo
    * [Fabric API](https://modrinth.com/mod/fabric-api)
    * [YetAnotherConfigLib (YACL) v3](https://modrinth.com/mod/yacl)
    * *(Optional, Recommended)* [Mod Menu](https://modrinth.com/mod/modmenu), [JEI](https://modrinth.com/mod/jei), or [EMI](https://modrinth.com/mod/emi)
-3. Drop `life_xp_challenge-v1.6.4-fabric-mc<mcVersion>.jar` (for example, `life_xp_challenge-v1.6.4-fabric-mc26.2.jar`) into `mods/`.
+3. Drop `releases/fabric/life_xp_challenge-v1.6.4-fabric-mc<mcVersion>.jar` (for example, `life_xp_challenge-v1.6.4-fabric-mc26.2.jar`) into `mods/`.
 
 ### NeoForge Installation
 
@@ -73,7 +73,7 @@ In vanilla Minecraft, experience levels are mostly spent on enchanting and forgo
    * [Architectury API (NeoForge)](https://modrinth.com/mod/architectury-api)
    * [YetAnotherConfigLib (YACL) v3](https://modrinth.com/mod/yacl)
    * *(Optional, Recommended)* [JEI](https://modrinth.com/mod/jei) or [EMI](https://modrinth.com/mod/emi)
-3. Drop `life_xp_challenge-v1.6.4-neoforge-mc<mcVersion>.jar` (for example, `life_xp_challenge-v1.6.4-neoforge-mc26.2.jar`) into `mods/`.
+3. Drop `releases/neoforge/life_xp_challenge-v1.6.4-neoforge-mc<mcVersion>.jar` (for example, `life_xp_challenge-v1.6.4-neoforge-mc26.2.jar`) into `mods/`.
 
 ---
 

@@ -163,7 +163,7 @@ class StonecutterProcessor {
     }
 }
 
-ext.preprocessSourceFiles = { String targetVersion ->
+ext.preprocessSourceFiles = { String targetVersion, boolean quiet = false ->
     int changedFiles = 0
     def scanDirs = ["common/src", "fabric/src", "neoforge/src"]
     for (String dirPath : scanDirs) {
@@ -182,7 +182,7 @@ ext.preprocessSourceFiles = { String targetVersion ->
             }
         }
     }
-    if (changedFiles > 0) {
-        println "[Stonecutter] Обработано файлов под версию ${targetVersion}: ${changedFiles}"
+    if (!quiet && changedFiles > 0) {
+        println "[Stonecutter] Processed ${changedFiles} file(s) for MC ${targetVersion}"
     }
 }
