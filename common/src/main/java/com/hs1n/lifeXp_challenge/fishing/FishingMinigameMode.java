@@ -5,6 +5,7 @@ package com.hs1n.lifeXp_challenge.fishing;
  */
 public enum FishingMinigameMode {
     PIANO("piano"),
+    OSU_CIRCLES("osu_circles"),
     DUEL("duel");
 
     private final String id;

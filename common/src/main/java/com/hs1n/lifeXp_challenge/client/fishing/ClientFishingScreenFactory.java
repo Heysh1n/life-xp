@@ -20,6 +20,7 @@ public final class ClientFishingScreenFactory {
 
     static {
         register(FishingMinigameMode.PIANO, FishingMinigameScreen::new);
+        register(FishingMinigameMode.OSU_CIRCLES, OsuFishingScreen::new);
         register(FishingMinigameMode.DUEL, DuelFishingScreen::new);
     }
 

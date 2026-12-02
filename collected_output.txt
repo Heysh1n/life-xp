@@ -1,0 +1,1125 @@
+══════════════
+📋 LIFE-XP-Challenge-Architectury [pick]
+📅 02.12.2026 03:09:04
+📄 Files: 9
+══════════════
+
+┌────────────
+│ 🗂️  STRUCTURE
+├────────────
+│ 📦 LIFE-XP-Challenge-Architectury/
+│ └── 📂 common/
+│     └── 📂 src/
+│         └── 📂 main/
+│             └── 📂 java/
+│                 └── 📂 com/
+│                     └── 📂 hs1n/
+│                         └── 📂 lifeXp_challenge/
+│                             ├── 📂 client/
+│                             │   └── 📂 fishing/
+│                             │       ├── 📄 ActiveFishingScreen.java
+│                             │       ├── 📄 ClientFishingScreenFactory.java
+│                             │       └── 📄 FishingDrawCanvas.java
+│                             ├── 📂 config/
+│                             │   ├── 📂 fishing/
+│                             │   │   └── 📄 DuelSectionConfig.java
+│                             │   └── 📄 FishingMinigameConfig.java
+│                             ├── 📂 fishing/
+│                             │   ├── 📄 FishingMinigameMode.java
+│                             │   ├── 📄 FishingModeHandler.java
+│                             │   └── 📄 FishingModeRegistry.java
+│                             └── 📂 network/
+│                                 └── 📄 FishingMinigamePayloads.java
+└────────────
+
+┌─── 📄 [1/9] common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/ActiveFishingScreen.java
+package com.hs1n.lifeXp_challenge.client.fishing;
+
+import com.hs1n.lifeXp_challenge.network.FishingMinigamePayloads;
+
+/**
+ * Общий клиентский интерфейс активного экрана ритм-рыбалки (поддерживает PIANO, DUEL и будущие режимы).
+ */
+public interface ActiveFishingScreen {
+    void applyServerResult(FishingMinigamePayloads.FishingMinigameResultPayload result);
+    void handleServerAbort(long sessionId);
+}
+└────────────────────────────────────────
+
+┌─── 📄 [2/9] common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/ClientFishingScreenFactory.java
+package com.hs1n.lifeXp_challenge.client.fishing;
+
+import com.hs1n.lifeXp_challenge.LifeXpChallenge;
+import com.hs1n.lifeXp_challenge.fishing.FishingMinigameMode;
+import com.hs1n.lifeXp_challenge.network.FishingMinigamePayloads;
+import net.minecraft.client.gui.screens.Screen;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Function;
+
+/**
+ * Клиентская фабрика экранов по режиму мини-игры.
+ * Если клиент получает неизвестный режим, возвращает null (безопасный пропуск без падения).
+ */
+public final class ClientFishingScreenFactory {
+
+    private static final Map<FishingMinigameMode, Function<FishingMinigamePayloads.StartFishingMinigamePayload, Screen>> FACTORIES =
+            new EnumMap<>(FishingMinigameMode.class);
+
+    static {
+        register(FishingMinigameMode.PIANO, FishingMinigameScreen::new);
+        register(FishingMinigameMode.DUEL, DuelFishingScreen::new);
+    }
+
+    private ClientFishingScreenFactory() {}
+
+    public static void register(FishingMinigameMode mode, Function<FishingMinigamePayloads.StartFishingMinigamePayload, Screen> factory) {
+        if (mode != null && factory != null) {
+            FACTORIES.put(mode, factory);
+        }
+    }
+
+    public static Screen create(FishingMinigamePayloads.StartFishingMinigamePayload payload) {
+        if (payload == null) return null;
+        FishingMinigameMode mode = FishingMinigameMode.fromId(payload.modeId());
+        if (mode == null) {
+            LifeXpChallenge.LOGGER.warn("[LIFE-XP] Unknown fishing minigame mode '{}' received from server. Skipping safely.", payload.modeId());
+            return null;
+        }
+        Function<FishingMinigamePayloads.StartFishingMinigamePayload, Screen> factory = FACTORIES.get(mode);
+        if (factory == null) {
+            LifeXpChallenge.LOGGER.warn("[LIFE-XP] No client screen registered for fishing mode '{}'. Skipping safely.", mode.getId());
+            return null;
+        }
+        return factory.apply(payload);
+    }
+}
+└────────────────────────────────────────
+
+┌─── 📄 [3/9] common/src/main/java/com/hs1n/lifeXp_challenge/client/fishing/FishingDrawCanvas.java
+package com.hs1n.lifeXp_challenge.client.fishing;
+
+import net.minecraft.client.gui.Font;
+//? if >= 26.1 {
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;*/
+//?}
+import net.minecraft.network.chat.Component;
+
+/**
+ * Единый версионный адаптер 2D-отрисовки для экранов ритм-рыбалки.
+ * Изолирует различие между {@code GuiGraphicsExtractor} (26.1+) и {@code GuiGraphics} (<26.1)
+ * в одном небольшом классе, чтобы рендереры режимов не содержали директив Stonecutter.
+ */
+public interface FishingDrawCanvas {
+
+    void fill(int x1, int y1, int x2, int y2, int color);
+
+    void outline(int x, int y, int w, int h, int color);
+
+    /** Переходит на текстовый слой (на 26.1+ вызывает {@code nextStratum()}, на <26.1 — no-op). */
+    void nextTextLayer();
+
+    void centeredText(Component text, int cx, int y, int color);
+
+    void centeredText(String text, int cx, int y, int color);
+
+    void text(Component text, int x, int y, int color, boolean shadow);
+
+    void wordWrap(Component text, int x, int y, int maxWidth, int color);
+
+//? if >= 26.1 {
+    static FishingDrawCanvas wrap(GuiGraphicsExtractor g, Font font) {
+        return new FishingDrawCanvas() {
+            @Override public void fill(int x1, int y1, int x2, int y2, int color) { g.fill(x1, y1, x2, y2, color); }
+            @Override public void outline(int x, int y, int w, int h, int color) { g.outline(x, y, w, h, color); }
+            @Override public void nextTextLayer() { g.nextStratum(); }
+            @Override public void centeredText(Component text, int cx, int y, int color) { g.centeredText(font, text, cx, y, color); }
+            @Override public void centeredText(String text, int cx, int y, int color) { g.centeredText(font, text, cx, y, color); }
+            @Override public void text(Component text, int x, int y, int color, boolean shadow) { g.text(font, text, x, y, color, shadow); }
+            @Override public void wordWrap(Component text, int x, int y, int maxWidth, int color) { g.textWithWordWrap(font, text, x, y, maxWidth, color); }
+        };
+    }
+//?} else {
+  /*static FishingDrawCanvas wrap(GuiGraphics g, Font font) {
+        return new FishingDrawCanvas() {
+            @Override public void fill(int x1, int y1, int x2, int y2, int color) { g.fill(x1, y1, x2, y2, color); }
+            @Override public void outline(int x, int y, int w, int h, int color) { g.renderOutline(x, y, w, h, color); }
+            @Override public void nextTextLayer() { }
+            @Override public void centeredText(Component text, int cx, int y, int color) { g.drawCenteredString(font, text, cx, y, color); }
+            @Override public void centeredText(String text, int cx, int y, int color) { g.drawCenteredString(font, text, cx, y, color); }
+            @Override public void text(Component text, int x, int y, int color, boolean shadow) { g.drawString(font, text, x, y, color, shadow); }
+            @Override public void wordWrap(Component text, int x, int y, int maxWidth, int color) { g.drawWordWrap(font, text, x, y, maxWidth, color); }
+        };
+    }*/
+//?}
+}
+└────────────────────────────────────────
+
+┌─── 📄 [4/9] common/src/main/java/com/hs1n/lifeXp_challenge/config/FishingMinigameConfig.java
+package com.hs1n.lifeXp_challenge.config;
+
+import com.google.gson.JsonObject;
+import com.hs1n.lifeXp_challenge.config.fishing.DuelSectionConfig;
+import com.hs1n.lifeXp_challenge.config.fishing.FishingConfigCodec;
+import com.hs1n.lifeXp_challenge.config.fishing.FishingConfigDefaults;
+import com.hs1n.lifeXp_challenge.fishing.FishingCatchTier;
+import com.hs1n.lifeXp_challenge.fishing.FishingMinigameMode;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Секция конфигурации для ритм-мини-игры рыбалки (режимы PIANO и DUEL).
+ * Хранится внутри life_xp_challenge.json под ключом "fishing".
+ * Фасад: сериализация и миграция вынесены в {@link FishingConfigCodec},
+ * умолчания и выбор режима — в {@link FishingConfigDefaults},
+ * секция DUEL — в {@link DuelSectionConfig}.
+ */
+public class FishingMinigameConfig {
+
+    /** Текущая версия схемы секции fishing для безопасной миграции умолчаний. */
+    public static final int CURRENT_CONFIG_VERSION = 4;
+
+    // Коды клавиш по умолчанию (для резервного конфига)
+    public static final int DEFAULT_KEY_D = 68;
+    public static final int DEFAULT_KEY_F = 70;
+    public static final int DEFAULT_KEY_J = 74;
+    public static final int DEFAULT_KEY_K = 75;
+    public static final int DEFAULT_KEY_S = 83;
+    public static final int DEFAULT_KEY_L = 76;
+
+    public static class ModeWeightPair {
+        private int pianoWeight;
+        private int duelWeight;
+
+        public ModeWeightPair(int pianoWeight, int duelWeight) {
+            this.pianoWeight = Math.max(0, pianoWeight);
+            this.duelWeight = Math.max(0, duelWeight);
+        }
+
+        public int getPianoWeight() { return pianoWeight; }
+        public void setPianoWeight(int w) { this.pianoWeight = Math.max(0, Math.min(1000, w)); }
+
+        public int getDuelWeight() { return duelWeight; }
+        public void setDuelWeight(int w) { this.duelWeight = Math.max(0, Math.min(1000, w)); }
+
+        public JsonObject toJson() {
+            JsonObject obj = new JsonObject();
+            obj.addProperty("piano", pianoWeight);
+            obj.addProperty("duel", duelWeight);
+            return obj;
+        }
+
+        public void fromJson(JsonObject obj) {
+            if (obj == null) return;
+            if (obj.has("piano")) setPianoWeight(obj.get("piano").getAsInt());
+            if (obj.has("duel")) setDuelWeight(obj.get("duel").getAsInt());
+        }
+    }
+
+    public static class TierPatternConfig {
+        private boolean enabled;
+        private double bpm;
+        private int durationSec;
+        private double noteDensity;
+        private double syncopationRatio;
+        private boolean tempoChanges;
+        private double tempoChangeMultiplier;
+        private double trapPauseChance;
+        private int activeLanes;
+
+        public TierPatternConfig(boolean enabled, double bpm, int durationSec, double noteDensity,
+                                 double syncopationRatio, boolean tempoChanges,
+                                 double tempoChangeMultiplier, double trapPauseChance, int activeLanes) {
+            this.enabled = enabled;
+            this.bpm = bpm;
+            this.durationSec = durationSec;
+            this.noteDensity = noteDensity;
+            this.syncopationRatio = syncopationRatio;
+            this.tempoChanges = tempoChanges;
+            this.tempoChangeMultiplier = tempoChangeMultiplier;
+            this.trapPauseChance = trapPauseChance;
+            this.activeLanes = activeLanes;
+        }
+
+        public TierPatternConfig copy() {
+            return new TierPatternConfig(enabled, bpm, durationSec, noteDensity, syncopationRatio,
+                    tempoChanges, tempoChangeMultiplier, trapPauseChance, activeLanes);
+        }
+
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+        public double getBpm() { return bpm; }
+        public void setBpm(double bpm) { this.bpm = Math.max(40.0, Math.min(240.0, bpm)); }
+
+        public int getDurationSec() { return durationSec; }
+        public void setDurationSec(int durationSec) { this.durationSec = Math.max(8, Math.min(60, durationSec)); }
+
+        public double getNoteDensity() { return noteDensity; }
+        public void setNoteDensity(double noteDensity) { this.noteDensity = Math.max(0.2, Math.min(1.5, noteDensity)); }
+
+        public double getSyncopationRatio() { return syncopationRatio; }
+        public void setSyncopationRatio(double syncopationRatio) { this.syncopationRatio = Math.max(0.0, Math.min(1.0, syncopationRatio)); }
+
+        public boolean isTempoChanges() { return tempoChanges; }
+        public void setTempoChanges(boolean tempoChanges) { this.tempoChanges = tempoChanges; }
+
+        public double getTempoChangeMultiplier() { return tempoChangeMultiplier; }
+        public void setTempoChangeMultiplier(double tempoChangeMultiplier) {
+            this.tempoChangeMultiplier = Math.max(0.75, Math.min(1.5, tempoChangeMultiplier));
+        }
+
+        public double getTrapPauseChance() { return trapPauseChance; }
+        public void setTrapPauseChance(double trapPauseChance) { this.trapPauseChance = Math.max(0.0, Math.min(0.6, trapPauseChance)); }
+
+        public int getActiveLanes() { return activeLanes; }
+        public void setActiveLanes(int activeLanes) { this.activeLanes = Math.max(1, Math.min(6, activeLanes)); }
+
+        public JsonObject toJson() {
+            JsonObject obj = new JsonObject();
+            obj.addProperty("enabled", enabled);
+            obj.addProperty("bpm", bpm);
+            obj.addProperty("durationSec", durationSec);
+            obj.addProperty("noteDensity", noteDensity);
+            obj.addProperty("syncopationRatio", syncopationRatio);
+            obj.addProperty("tempoChanges", tempoChanges);
+            obj.addProperty("tempoChangeMultiplier", tempoChangeMultiplier);
+            obj.addProperty("trapPauseChance", trapPauseChance);
+            obj.addProperty("activeLanes", activeLanes);
+            return obj;
+        }
+
+        public void fromJson(JsonObject obj) {
+            if (obj == null) return;
+            if (obj.has("enabled")) setEnabled(obj.get("enabled").getAsBoolean());
+            if (obj.has("bpm")) setBpm(obj.get("bpm").getAsDouble());
+            if (obj.has("durationSec")) setDurationSec(obj.get("durationSec").getAsInt());
+            if (obj.has("noteDensity")) setNoteDensity(obj.get("noteDensity").getAsDouble());
+            if (obj.has("syncopationRatio")) setSyncopationRatio(obj.get("syncopationRatio").getAsDouble());
+            if (obj.has("tempoChanges")) setTempoChanges(obj.get("tempoChanges").getAsBoolean());
+            if (obj.has("tempoChangeMultiplier")) setTempoChangeMultiplier(obj.get("tempoChangeMultiplier").getAsDouble());
+            if (obj.has("trapPauseChance")) setTrapPauseChance(obj.get("trapPauseChance").getAsDouble());
+            if (obj.has("activeLanes")) setActiveLanes(obj.get("activeLanes").getAsInt());
+        }
+    }
+
+    private int configVersion = CURRENT_CONFIG_VERSION;
+    private boolean enabled = true;
+    private boolean allowInCreative = false;
+    private int startCountdownSec = 3;
+    private boolean autoStartOnBite = false;
+    private int waterLostGraceTicks = 20;
+    private int laneCount = 4;
+    private List<Integer> laneKeyCodes = new ArrayList<>(List.of(
+            DEFAULT_KEY_D, DEFAULT_KEY_F, DEFAULT_KEY_J, DEFAULT_KEY_K
+    ));
+
+    private final ModeWeightPair modeWeights = new ModeWeightPair(65, 35);
+    private boolean useTierModeWeights = false;
+    private final Map<String, ModeWeightPair> tierModeWeights = new LinkedHashMap<>();
+
+    private final DuelSectionConfig duelSection = new DuelSectionConfig();
+
+    private double perfectWindowStartMs = 50.0;
+    private double perfectWindowMidMs = 68.0;
+    private double perfectWindowEndMs = 90.0;
+
+    private double goodWindowStartMs = 110.0;
+    private double goodWindowMidMs = 140.0;
+    private double goodWindowEndMs = 175.0;
+
+    private double comboMultiplierStep = 0.05;
+    private double maxRewardMultiplier = 2.0;
+
+    private double successAccuracyThreshold = 0.55;
+    private double perfectAccuracyThreshold = 0.90;
+    private double perfectComboRatioThreshold = 0.80;
+    private double perfectBonusDropChance = 1.0;
+
+    private int xpLossPerMiss = 8;
+    private int baseCatchXp = 6;
+    private int perfectBonusXp = 20;
+
+    private boolean abortOnDamage = true;
+    private int sessionTimeoutMs = 60000;
+    private int maxLatencyToleranceMs = 3500;
+    private int minPressIntervalMs = 35;
+    private int noteScrollTimeMs = 1450;
+    private boolean announceRareCatch = false;
+
+    private final Map<String, String> environmentTimbres = new LinkedHashMap<>();
+    private final Map<String, TierPatternConfig> tierPatterns = new LinkedHashMap<>();
+
+    public FishingMinigameConfig() {
+        initDefaults();
+    }
+
+    private void initDefaults() {
+        FishingConfigDefaults.initEnvironmentTimbres(environmentTimbres);
+        FishingConfigDefaults.initTierPatterns(tierPatterns);
+        FishingConfigDefaults.initTierModeWeights(tierModeWeights);
+        duelSection.initDefaults();
+    }
+
+    public static TierPatternConfig defaultTierPattern(FishingCatchTier tier) {
+        return FishingConfigDefaults.defaultTierPattern(tier);
+    }
+
+    public FishingMinigameMode selectModeForCatch(long seed, FishingCatchTier tier) {
+        return FishingConfigDefaults.selectModeForCatch(this, seed, tier);
+    }
+
+    // ── Геттеры и сеттеры ─────────────────────────────────────────
+
+    public int getConfigVersion() { return configVersion; }
+    public void setConfigVersion(int v) { this.configVersion = Math.max(1, v); }
+
+    public boolean isEnabled() { return enabled; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+    public boolean isAllowInCreative() { return allowInCreative; }
+    public void setAllowInCreative(boolean allowInCreative) { this.allowInCreative = allowInCreative; }
+
+    public int getStartCountdownSec() { return startCountdownSec; }
+    public void setStartCountdownSec(int sec) { this.startCountdownSec = Math.max(0, Math.min(10, sec)); }
+
+    public boolean isAutoStartOnBite() { return autoStartOnBite; }
+    public void setAutoStartOnBite(boolean autoStartOnBite) { this.autoStartOnBite = autoStartOnBite; }
+
+    public int getWaterLostGraceTicks() { return waterLostGraceTicks; }
+    public void setWaterLostGraceTicks(int ticks) { this.waterLostGraceTicks = Math.max(1, Math.min(200, ticks)); }
+
+    public int getLaneCount() { return laneCount; }
+    public void setLaneCount(int laneCount) { this.laneCount = Math.max(2, Math.min(6, laneCount)); }
+
+    public List<Integer> getLaneKeyCodes() { return laneKeyCodes; }
+    public void setLaneKeyCodes(List<Integer> codes) {
+        if (codes != null && !codes.isEmpty()) {
+            this.laneKeyCodes = new ArrayList<>(codes);
+        }
+    }
+
+    public int getLaneKeyCode(int lane) {
+        if (lane >= 0 && lane < laneKeyCodes.size()) {
+            return laneKeyCodes.get(lane);
+        }
+        int[] fallback = {DEFAULT_KEY_D, DEFAULT_KEY_F, DEFAULT_KEY_J, DEFAULT_KEY_K, DEFAULT_KEY_S, DEFAULT_KEY_L};
+        return fallback[Math.max(0, Math.min(lane, fallback.length - 1))];
+    }
+
+    public ModeWeightPair getModeWeights() { return modeWeights; }
+
+    public boolean isUseTierModeWeights() { return useTierModeWeights; }
+    public void setUseTierModeWeights(boolean v) { this.useTierModeWeights = v; }
+
+    public Map<String, ModeWeightPair> getTierModeWeights() { return tierModeWeights; }
+
+    public ModeWeightPair getTierModeWeight(FishingCatchTier tier) {
+        return tierModeWeights.computeIfAbsent(tier.getConfigKey(),
+                k -> new ModeWeightPair(modeWeights.getPianoWeight(), modeWeights.getDuelWeight()));
+    }
+
+    public DuelSectionConfig getDuelSection() { return duelSection; }
+
+    public boolean isDuelEnabled() { return duelSection.isEnabled(); }
+    public void setDuelEnabled(boolean duelEnabled) { duelSection.setEnabled(duelEnabled); }
+
+    public int getDuelApproachMs() { return duelSection.getApproachMs(); }
+    public void setDuelApproachMs(int v) { duelSection.setApproachMs(v); }
+
+    public double getDuelEdgeBandWidthPct() { return duelSection.getEdgeBandWidthPct(); }
+    public void setDuelEdgeBandWidthPct(double v) { duelSection.setEdgeBandWidthPct(v); }
+
+    public int getDuelMinGapMs() { return duelSection.getMinGapMs(); }
+    public void setDuelMinGapMs(int v) { duelSection.setMinGapMs(v); }
+
+    public boolean isDuelLegacyRings() { return duelSection.isLegacyRings(); }
+    public void setDuelLegacyRings(boolean v) { duelSection.setLegacyRings(v); }
+
+    public boolean isDuelColorblindMode() { return duelSection.isColorblindMode(); }
+    public void setDuelColorblindMode(boolean v) { duelSection.setColorblindMode(v); }
+
+    public int getDuelVisualOffsetMs() { return duelSection.getVisualOffsetMs(); }
+    public void setDuelVisualOffsetMs(int v) { duelSection.setVisualOffsetMs(v); }
+
+    public boolean isDuelShowCenterFish() { return duelSection.isShowCenterFish(); }
+    public void setDuelShowCenterFish(boolean v) { duelSection.setShowCenterFish(v); }
+
+    public double getDuelFeintRatio(FishingCatchTier tier) { return duelSection.getFeintRatio(tier); }
+    public void setDuelFeintRatio(FishingCatchTier tier, double ratio) { duelSection.setFeintRatio(tier, ratio); }
+
+    public String getDuelKeyName(int direction) { return duelSection.getKeyName(direction); }
+    public void setDuelKeyName(int direction, String keyName) { duelSection.setKeyName(direction, keyName); }
+
+    public double getPerfectWindowStartMs() { return perfectWindowStartMs; }
+    public void setPerfectWindowStartMs(double v) { this.perfectWindowStartMs = Math.max(15.0, Math.min(200.0, v)); }
+
+    public double getPerfectWindowMidMs() { return perfectWindowMidMs; }
+    public void setPerfectWindowMidMs(double v) { this.perfectWindowMidMs = Math.max(15.0, Math.min(250.0, v)); }
+
+    public double getPerfectWindowEndMs() { return perfectWindowEndMs; }
+    public void setPerfectWindowEndMs(double v) { this.perfectWindowEndMs = Math.max(15.0, Math.min(300.0, v)); }
+
+    public double getGoodWindowStartMs() { return goodWindowStartMs; }
+    public void setGoodWindowStartMs(double v) { this.goodWindowStartMs = Math.max(30.0, Math.min(350.0, v)); }
+
+    public double getGoodWindowMidMs() { return goodWindowMidMs; }
+    public void setGoodWindowMidMs(double v) { this.goodWindowMidMs = Math.max(30.0, Math.min(400.0, v)); }
+
+    public double getGoodWindowEndMs() { return goodWindowEndMs; }
+    public void setGoodWindowEndMs(double v) { this.goodWindowEndMs = Math.max(30.0, Math.min(450.0, v)); }
+
+    public double getComboMultiplierStep() { return comboMultiplierStep; }
+    public void setComboMultiplierStep(double v) { this.comboMultiplierStep = Math.max(0.0, Math.min(0.5, v)); }
+
+    public double getMaxRewardMultiplier() { return maxRewardMultiplier; }
+    public void setMaxRewardMultiplier(double v) { this.maxRewardMultiplier = Math.max(1.0, Math.min(5.0, v)); }
+
+    public double getSuccessAccuracyThreshold() { return successAccuracyThreshold; }
+    public void setSuccessAccuracyThreshold(double v) { this.successAccuracyThreshold = Math.max(0.1, Math.min(0.95, v)); }
+
+    public double getPerfectAccuracyThreshold() { return perfectAccuracyThreshold; }
+    public void setPerfectAccuracyThreshold(double v) { this.perfectAccuracyThreshold = Math.max(0.5, Math.min(1.0, v)); }
+
+    public double getPerfectComboRatioThreshold() { return perfectComboRatioThreshold; }
+    public void setPerfectComboRatioThreshold(double v) { this.perfectComboRatioThreshold = Math.max(0.0, Math.min(1.0, v)); }
+
+    public double getPerfectBonusDropChance() { return perfectBonusDropChance; }
+    public void setPerfectBonusDropChance(double v) { this.perfectBonusDropChance = Math.max(0.0, Math.min(1.0, v)); }
+
+    public int getXpLossPerMiss() { return xpLossPerMiss; }
+    public void setXpLossPerMiss(int v) { this.xpLossPerMiss = Math.max(0, Math.min(1000, v)); }
+
+    public int getBaseCatchXp() { return baseCatchXp; }
+    public void setBaseCatchXp(int v) { this.baseCatchXp = Math.max(0, Math.min(1000, v)); }
+
+    public int getPerfectBonusXp() { return perfectBonusXp; }
+    public void setPerfectBonusXp(int v) { this.perfectBonusXp = Math.max(0, Math.min(2000, v)); }
+
+    public boolean isAbortOnDamage() { return abortOnDamage; }
+    public void setAbortOnDamage(boolean v) { this.abortOnDamage = v; }
+
+    public int getSessionTimeoutMs() { return sessionTimeoutMs; }
+    public void setSessionTimeoutMs(int v) { this.sessionTimeoutMs = Math.max(20000, Math.min(180000, v)); }
+
+    public int getMaxLatencyToleranceMs() { return maxLatencyToleranceMs; }
+    public void setMaxLatencyToleranceMs(int v) { this.maxLatencyToleranceMs = Math.max(500, Math.min(15000, v)); }
+
+    public int getMinPressIntervalMs() { return minPressIntervalMs; }
+    public void setMinPressIntervalMs(int v) { this.minPressIntervalMs = Math.max(10, Math.min(150, v)); }
+
+    public int getNoteScrollTimeMs() { return noteScrollTimeMs; }
+    public void setNoteScrollTimeMs(int v) { this.noteScrollTimeMs = Math.max(700, Math.min(3000, v)); }
+
+    public boolean isAnnounceRareCatch() { return announceRareCatch; }
+    public void setAnnounceRareCatch(boolean v) { this.announceRareCatch = v; }
+
+    public Map<String, String> getEnvironmentTimbres() { return environmentTimbres; }
+
+    public String getTimbreForEnvironment(String environmentKey) {
+        return environmentTimbres.getOrDefault(environmentKey, environmentTimbres.getOrDefault("default", "harp"));
+    }
+
+    public void setTimbreForEnvironment(String environmentKey, String timbre) {
+        if (environmentKey != null && timbre != null && !timbre.isBlank()) {
+            environmentTimbres.put(environmentKey, timbre.trim().toLowerCase());
+        }
+    }
+
+    public Map<String, TierPatternConfig> getTierPatterns() { return tierPatterns; }
+
+    public TierPatternConfig getTierPattern(FishingCatchTier tier) {
+        TierPatternConfig cfg = tierPatterns.get(tier.getConfigKey());
+        if (cfg != null) return cfg;
+        return tierPatterns.get(FishingCatchTier.COMMON_FISH.getConfigKey());
+    }
+
+    // ── Сериализация JSON и миграция ──────────────────────────────
+
+    public JsonObject toJson() {
+        return FishingConfigCodec.toJson(this);
+    }
+
+    public void fromJson(JsonObject root) {
+        FishingConfigCodec.fromJson(this, root);
+    }
+}
+└────────────────────────────────────────
+
+┌─── 📄 [5/9] common/src/main/java/com/hs1n/lifeXp_challenge/config/fishing/DuelSectionConfig.java
+package com.hs1n.lifeXp_challenge.config.fishing;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.hs1n.lifeXp_challenge.fishing.FishingCatchTier;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Секция настроек режима «Дуэль-танец» (JSON-ключ "duel" внутри секции "fishing").
+ * Включает долю финтов, резервные клавиши и клиентские визуальные параметры подсветки краёв.
+ */
+public class DuelSectionConfig {
+
+    private boolean enabled = true;
+    private int approachMs = 900;
+    private double edgeBandWidthPct = 12.0;
+    private int minGapMs = 120;
+    private boolean legacyRings = false;
+    private boolean colorblindMode = false;
+    private int visualOffsetMs = 0;
+    private boolean showCenterFish = true;
+    private final Map<String, Double> feintRatios = new LinkedHashMap<>();
+    private final List<String> keyNames = new ArrayList<>(List.of(
+            "key.keyboard.left", "key.keyboard.up", "key.keyboard.down", "key.keyboard.right"
+    ));
+
+    public DuelSectionConfig() {
+        initDefaults();
+    }
+
+    public void initDefaults() {
+        feintRatios.clear();
+        feintRatios.put(FishingCatchTier.JUNK.getConfigKey(), 0.00);
+        feintRatios.put(FishingCatchTier.COMMON_FISH.getConfigKey(), 0.05);
+        feintRatios.put(FishingCatchTier.TREASURE.getConfigKey(), 0.18);
+        feintRatios.put(FishingCatchTier.RARE.getConfigKey(), 0.28);
+    }
+
+    public boolean isEnabled() { return enabled; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+    public int getApproachMs() { return approachMs; }
+    public void setApproachMs(int v) { this.approachMs = Math.max(300, Math.min(2500, v)); }
+
+    public double getEdgeBandWidthPct() { return edgeBandWidthPct; }
+    public void setEdgeBandWidthPct(double v) { this.edgeBandWidthPct = Math.max(5.0, Math.min(25.0, v)); }
+
+    public int getMinGapMs() { return minGapMs; }
+    public void setMinGapMs(int v) { this.minGapMs = Math.max(40, Math.min(400, v)); }
+
+    public boolean isLegacyRings() { return legacyRings; }
+    public void setLegacyRings(boolean v) { this.legacyRings = v; }
+
+    public boolean isColorblindMode() { return colorblindMode; }
+    public void setColorblindMode(boolean v) { this.colorblindMode = v; }
+
+    public int getVisualOffsetMs() { return visualOffsetMs; }
+    public void setVisualOffsetMs(int v) { this.visualOffsetMs = Math.max(-150, Math.min(150, v)); }
+
+    public boolean isShowCenterFish() { return showCenterFish; }
+    public void setShowCenterFish(boolean v) { this.showCenterFish = v; }
+
+    public double getFeintRatio(FishingCatchTier tier) {
+        if (tier == null) return 0.05;
+        return feintRatios.getOrDefault(tier.getConfigKey(), 0.05);
+    }
+
+    public void setFeintRatio(FishingCatchTier tier, double ratio) {
+        if (tier != null) {
+            feintRatios.put(tier.getConfigKey(), Math.max(0.0, Math.min(0.65, ratio)));
+        }
+    }
+
+    public String getKeyName(int direction) {
+        String[] fallback = {"key.keyboard.left", "key.keyboard.up", "key.keyboard.down", "key.keyboard.right"};
+        if (direction >= 0 && direction < keyNames.size()) {
+            String val = keyNames.get(direction);
+            if (val != null && !val.isBlank()) {
+                return normalizeKeyTranslationName(val);
+            }
+        }
+        return fallback[Math.max(0, Math.min(direction, fallback.length - 1))];
+    }
+
+    public void setKeyName(int direction, String keyName) {
+        if (direction < 0 || direction >= 4 || keyName == null || keyName.isBlank()) return;
+        while (keyNames.size() < 4) {
+            keyNames.add("key.keyboard.unknown");
+        }
+        keyNames.set(direction, normalizeKeyTranslationName(keyName));
+    }
+
+    private static String normalizeKeyTranslationName(String raw) {
+        String trimmed = raw.trim().toLowerCase();
+        if (trimmed.startsWith("key.keyboard.") || trimmed.startsWith("key.mouse.")) {
+            return trimmed;
+        }
+        return "key.keyboard." + trimmed;
+    }
+
+    public JsonObject toJson() {
+        JsonObject duelObj = new JsonObject();
+        duelObj.addProperty("enabled", enabled);
+        duelObj.addProperty("approachMs", approachMs);
+        duelObj.addProperty("edgeBandWidthPct", edgeBandWidthPct);
+        duelObj.addProperty("minGapMs", minGapMs);
+        duelObj.addProperty("legacyRings", legacyRings);
+        duelObj.addProperty("colorblindMode", colorblindMode);
+        duelObj.addProperty("visualOffsetMs", visualOffsetMs);
+        duelObj.addProperty("showCenterFish", showCenterFish);
+
+        JsonObject feintObj = new JsonObject();
+        for (Map.Entry<String, Double> entry : feintRatios.entrySet()) {
+            feintObj.addProperty(entry.getKey(), entry.getValue());
+        }
+        duelObj.add("feintRatio", feintObj);
+
+        JsonArray duelKeysArr = new JsonArray();
+        for (int i = 0; i < 4; i++) {
+            duelKeysArr.add(getKeyName(i));
+        }
+        duelObj.add("keys", duelKeysArr);
+        return duelObj;
+    }
+
+    public void fromJson(JsonObject duelObj) {
+        if (duelObj == null) return;
+        if (duelObj.has("enabled")) setEnabled(duelObj.get("enabled").getAsBoolean());
+        if (duelObj.has("approachMs")) setApproachMs(duelObj.get("approachMs").getAsInt());
+        if (duelObj.has("edgeBandWidthPct")) setEdgeBandWidthPct(duelObj.get("edgeBandWidthPct").getAsDouble());
+        if (duelObj.has("minGapMs")) setMinGapMs(duelObj.get("minGapMs").getAsInt());
+        if (duelObj.has("legacyRings")) setLegacyRings(duelObj.get("legacyRings").getAsBoolean());
+        if (duelObj.has("colorblindMode")) setColorblindMode(duelObj.get("colorblindMode").getAsBoolean());
+        if (duelObj.has("visualOffsetMs")) setVisualOffsetMs(duelObj.get("visualOffsetMs").getAsInt());
+        if (duelObj.has("showCenterFish")) setShowCenterFish(duelObj.get("showCenterFish").getAsBoolean());
+
+        if (duelObj.has("feintRatio") && duelObj.get("feintRatio").isJsonObject()) {
+            JsonObject feintObj = duelObj.getAsJsonObject("feintRatio");
+            for (FishingCatchTier tier : FishingCatchTier.values()) {
+                String key = tier.getConfigKey();
+                if (feintObj.has(key) && feintObj.get(key).isJsonPrimitive()) {
+                    setFeintRatio(tier, feintObj.get(key).getAsDouble());
+                }
+            }
+        }
+        if (duelObj.has("keys") && duelObj.get("keys").isJsonArray()) {
+            JsonArray arr = duelObj.getAsJsonArray("keys");
+            for (int i = 0; i < Math.min(4, arr.size()); i++) {
+                if (arr.get(i).isJsonPrimitive()) {
+                    setKeyName(i, arr.get(i).getAsString());
+                }
+            }
+        }
+    }
+}
+└────────────────────────────────────────
+
+┌─── 📄 [6/9] common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingMinigameMode.java
+package com.hs1n.lifeXp_challenge.fishing;
+
+/**
+ * Режимы ритм-мини-игры рыбалки.
+ */
+public enum FishingMinigameMode {
+    PIANO("piano"),
+    DUEL("duel");
+
+    private final String id;
+
+    FishingMinigameMode(String id) {
+        this.id = id;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getTranslationKey() {
+        return "lifexp.fishing.mode." + id;
+    }
+
+    /**
+     * Безопасный парсинг по строковому идентификатору.
+     * Возвращает null, если режим неизвестен (защита для старых/новых клиентов).
+     */
+    public static FishingMinigameMode fromId(String id) {
+        if (id == null || id.isEmpty()) return null;
+        for (FishingMinigameMode mode : values()) {
+            if (mode.id.equalsIgnoreCase(id)) {
+                return mode;
+            }
+        }
+        return null;
+    }
+}
+└────────────────────────────────────────
+
+┌─── 📄 [7/9] common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingModeHandler.java
+package com.hs1n.lifeXp_challenge.fishing;
+
+import java.util.List;
+
+/**
+ * Общий серверный/общий контракт режима ритм-мини-игры рыбалки.
+ * Отвечает за генерацию сводки паттерна по сиду и авторитетную серверную валидацию нажатий.
+ * Сессия, лут, XP, комбо-награда, отсчёт, прерывания и сеть остаются общими в FishingMinigameService.
+ */
+public interface FishingModeHandler {
+
+    /** Краткая сводка сгенерированного паттерна для серверных таймаутов и валидации времени. */
+    record PatternSummary(int totalNotes, int lastEventTimeMs, int totalDurationMs) {}
+
+    FishingMinigameMode getMode();
+
+    PatternSummary summarizePattern(
+            long seed,
+            FishingPatternGenerator.PatternParams params,
+            FishingCatchTier tier,
+            double modeExtraParam
+    );
+
+    FishingMinigameValidator.ValidationResult evaluate(
+            long seed,
+            FishingPatternGenerator.PatternParams params,
+            FishingCatchTier tier,
+            double modeExtraParam,
+            List<FishingMinigameValidator.NoteHitInput> rawInputs,
+            FishingMinigameValidator.ValidationConfig validationConfig
+    );
+}
+└────────────────────────────────────────
+
+┌─── 📄 [8/9] common/src/main/java/com/hs1n/lifeXp_challenge/fishing/FishingModeRegistry.java
+package com.hs1n.lifeXp_challenge.fishing;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Реестр серверных/общих обработчиков режимов ритм-рыбалки.
+ */
+public final class FishingModeRegistry {
+
+    private static final Map<FishingMinigameMode, FishingModeHandler> HANDLERS = new EnumMap<>(FishingMinigameMode.class);
+
+    static {
+        register(PianoModeHandler.INSTANCE);
+        register(DuelModeHandler.INSTANCE);
+    }
+
+    private FishingModeRegistry() {}
+
+    public static void register(FishingModeHandler handler) {
+        if (handler != null) {
+            HANDLERS.put(handler.getMode(), handler);
+        }
+    }
+
+    public static FishingModeHandler get(FishingMinigameMode mode) {
+        if (mode == null) {
+            return PianoModeHandler.INSTANCE;
+        }
+        return HANDLERS.getOrDefault(mode, PianoModeHandler.INSTANCE);
+    }
+
+    public static boolean isRegistered(FishingMinigameMode mode) {
+        return mode != null && HANDLERS.containsKey(mode);
+    }
+}
+└────────────────────────────────────────
+
+┌─── 📄 [9/9] common/src/main/java/com/hs1n/lifeXp_challenge/network/FishingMinigamePayloads.java
+package com.hs1n.lifeXp_challenge.network;
+
+import com.hs1n.lifeXp_challenge.LifeXpChallenge;
+import com.hs1n.lifeXp_challenge.fishing.FishingMinigameValidator;
+import com.hs1n.lifeXp_challenge.fishing.FishingPatternGenerator;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+//? if >= 26.1 {
+import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;*/
+//?}
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Сетевые пакеты для ритм-мини-игры рыбалки (S2C и C2S).
+ */
+public final class FishingMinigamePayloads {
+
+    private static final int MAX_ENCODED_INPUTS = 1024;
+
+    private FishingMinigamePayloads() {}
+
+//? if >= 26.1 {
+    private static Identifier id(String name) {
+        return Identifier.fromNamespaceAndPath(LifeXpChallenge.MOD_ID, name);
+    }
+//?} else {
+  /*private static ResourceLocation id(String name) {
+        return ResourceLocation.fromNamespaceAndPath(LifeXpChallenge.MOD_ID, name);
+    }*/
+//?}
+
+    /**
+     * S2C: Сервер запускает ритм-мини-игру на клиенте с детерминированным сидом, режимом, отсчётом и параметрами.
+     */
+    public record StartFishingMinigamePayload(
+            long sessionId,
+            long seed,
+            String modeId,
+            double modeExtraParam,
+            int tierOrdinal,
+            String timbreName,
+            FishingPatternGenerator.PatternParams patternParams,
+            double perfectWindowMs,
+            double goodWindowMs,
+            double comboMultiplierStep,
+            double maxRewardMultiplier,
+            int xpLossPerMiss,
+            int baseCatchXp,
+            int perfectBonusXp,
+            int noteScrollTimeMs,
+            int countdownMs,
+            long serverStartTimeMs
+    ) implements CustomPacketPayload {
+
+        public static final Type<StartFishingMinigamePayload> TYPE = new Type<>(id("fishing_start"));
+
+        public static final StreamCodec<FriendlyByteBuf, StartFishingMinigamePayload> STREAM_CODEC =
+                StreamCodec.of(
+                        (buf, p) -> {
+                            buf.writeLong(p.sessionId);
+                            buf.writeLong(p.seed);
+                            buf.writeUtf(p.modeId == null ? "piano" : p.modeId, 32);
+                            buf.writeDouble(p.modeExtraParam);
+                            buf.writeVarInt(p.tierOrdinal);
+                            buf.writeUtf(p.timbreName, 64);
+
+                            FishingPatternGenerator.PatternParams pp = p.patternParams;
+                            buf.writeDouble(pp.bpm());
+                            buf.writeVarInt(pp.durationSec());
+                            buf.writeDouble(pp.noteDensity());
+                            buf.writeDouble(pp.syncopationRatio());
+                            buf.writeBoolean(pp.tempoChanges());
+                            buf.writeDouble(pp.tempoChangeMultiplier());
+                            buf.writeDouble(pp.trapPauseChance());
+                            buf.writeVarInt(pp.laneCount());
+                            buf.writeVarInt(pp.activeLanes());
+
+                            buf.writeDouble(p.perfectWindowMs);
+                            buf.writeDouble(p.goodWindowMs);
+                            buf.writeDouble(p.comboMultiplierStep);
+                            buf.writeDouble(p.maxRewardMultiplier);
+                            buf.writeVarInt(p.xpLossPerMiss);
+                            buf.writeVarInt(p.baseCatchXp);
+                            buf.writeVarInt(p.perfectBonusXp);
+                            buf.writeVarInt(p.noteScrollTimeMs);
+                            buf.writeVarInt(p.countdownMs);
+                            buf.writeLong(p.serverStartTimeMs);
+                        },
+                        buf -> {
+                            long sessionId = buf.readLong();
+                            long seed = buf.readLong();
+                            String modeId = buf.readUtf(32);
+                            double modeExtraParam = buf.readDouble();
+                            int tierOrdinal = buf.readVarInt();
+                            String timbreName = buf.readUtf(64);
+
+                            FishingPatternGenerator.PatternParams pp = new FishingPatternGenerator.PatternParams(
+                                    buf.readDouble(),
+                                    buf.readVarInt(),
+                                    buf.readDouble(),
+                                    buf.readDouble(),
+                                    buf.readBoolean(),
+                                    buf.readDouble(),
+                                    buf.readDouble(),
+                                    buf.readVarInt(),
+                                    buf.readVarInt()
+                            );
+
+                            return new StartFishingMinigamePayload(
+                                    sessionId,
+                                    seed,
+                                    modeId,
+                                    modeExtraParam,
+                                    tierOrdinal,
+                                    timbreName,
+                                    pp,
+                                    buf.readDouble(),
+                                    buf.readDouble(),
+                                    buf.readDouble(),
+                                    buf.readDouble(),
+                                    buf.readVarInt(),
+                                    buf.readVarInt(),
+                                    buf.readVarInt(),
+                                    buf.readVarInt(),
+                                    buf.readVarInt(),
+                                    buf.readLong()
+                            );
+                        }
+                );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * C2S: Клиент отправляет одной пачкой все нажатия после окончания трека.
+     * clientElapsedMs и timeMs в inputs отсчитываются от начала паттерна (после обратного отсчёта).
+     */
+    public record FinishFishingMinigamePayload(
+            long sessionId,
+            int clientElapsedMs,
+            List<FishingMinigameValidator.NoteHitInput> inputs
+    ) implements CustomPacketPayload {
+
+        public static final Type<FinishFishingMinigamePayload> TYPE = new Type<>(id("fishing_finish"));
+
+        public static final StreamCodec<FriendlyByteBuf, FinishFishingMinigamePayload> STREAM_CODEC =
+                StreamCodec.of(
+                        (buf, p) -> {
+                            buf.writeLong(p.sessionId);
+                            buf.writeVarInt(p.clientElapsedMs);
+                            int count = Math.min(p.inputs.size(), MAX_ENCODED_INPUTS);
+                            buf.writeVarInt(count);
+                            for (int i = 0; i < count; i++) {
+                                FishingMinigameValidator.NoteHitInput in = p.inputs.get(i);
+                                buf.writeByte(in.lane());
+                                buf.writeVarInt(in.timeMs());
+                            }
+                        },
+                        buf -> {
+                            long sessionId = buf.readLong();
+                            int clientElapsedMs = buf.readVarInt();
+                            int count = Math.max(0, Math.min(buf.readVarInt(), MAX_ENCODED_INPUTS));
+                            List<FishingMinigameValidator.NoteHitInput> list = new ArrayList<>(count);
+                            for (int i = 0; i < count; i++) {
+                                int lane = buf.readByte();
+                                int timeMs = buf.readVarInt();
+                                list.add(new FishingMinigameValidator.NoteHitInput(lane, timeMs));
+                            }
+                            return new FinishFishingMinigamePayload(sessionId, clientElapsedMs, list);
+                        }
+                );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * C2S: Клиент добровольно сдаётся (Esc / закрытие экрана).
+     */
+    public record ClientAbortFishingPayload(long sessionId) implements CustomPacketPayload {
+        public static final Type<ClientAbortFishingPayload> TYPE = new Type<>(id("fishing_abort_c2s"));
+
+        public static final StreamCodec<FriendlyByteBuf, ClientAbortFishingPayload> STREAM_CODEC =
+                StreamCodec.of(
+                        (buf, p) -> buf.writeLong(p.sessionId),
+                        buf -> new ClientAbortFishingPayload(buf.readLong())
+                );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * S2C: Сервер принудительно прерывает сессию (урон, потеря поплавка, смена слота, таймаут).
+     */
+    public record ServerAbortFishingPayload(long sessionId, String reasonKey) implements CustomPacketPayload {
+        public static final Type<ServerAbortFishingPayload> TYPE = new Type<>(id("fishing_abort_s2c"));
+
+        public static final StreamCodec<FriendlyByteBuf, ServerAbortFishingPayload> STREAM_CODEC =
+                StreamCodec.of(
+                        (buf, p) -> {
+                            buf.writeLong(p.sessionId);
+                            buf.writeUtf(p.reasonKey == null ? "" : p.reasonKey, 128);
+                        },
+                        buf -> new ServerAbortFishingPayload(buf.readLong(), buf.readUtf(128))
+                );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * S2C: Авторитетный итог мини-игры для отображения на экране результатов.
+     */
+    public record FishingMinigameResultPayload(
+            long sessionId,
+            int outcomeOrdinal,
+            int tierOrdinal,
+            int totalNotes,
+            int perfectCount,
+            int goodCount,
+            int missCount,
+            int maxCombo,
+            double accuracy,
+            double rewardMultiplier,
+            int xpGained,
+            int xpLost,
+            String caughtSummary,
+            boolean upgradedDrop
+    ) implements CustomPacketPayload {
+
+        public static final Type<FishingMinigameResultPayload> TYPE = new Type<>(id("fishing_result"));
+
+        public static final StreamCodec<FriendlyByteBuf, FishingMinigameResultPayload> STREAM_CODEC =
+                StreamCodec.of(
+                        (buf, p) -> {
+                            buf.writeLong(p.sessionId);
+                            buf.writeVarInt(p.outcomeOrdinal);
+                            buf.writeVarInt(p.tierOrdinal);
+                            buf.writeVarInt(p.totalNotes);
+                            buf.writeVarInt(p.perfectCount);
+                            buf.writeVarInt(p.goodCount);
+                            buf.writeVarInt(p.missCount);
+                            buf.writeVarInt(p.maxCombo);
+                            buf.writeDouble(p.accuracy);
+                            buf.writeDouble(p.rewardMultiplier);
+                            buf.writeVarInt(p.xpGained);
+                            buf.writeVarInt(p.xpLost);
+                            buf.writeUtf(p.caughtSummary == null ? "" : p.caughtSummary, 256);
+                            buf.writeBoolean(p.upgradedDrop);
+                        },
+                        buf -> new FishingMinigameResultPayload(
+                                buf.readLong(),
+                                buf.readVarInt(),
+                                buf.readVarInt(),
+                                buf.readVarInt(),
+                                buf.readVarInt(),
+                                buf.readVarInt(),
+                                buf.readVarInt(),
+                                buf.readVarInt(),
+                                buf.readDouble(),
+                                buf.readDouble(),
+                                buf.readVarInt(),
+                                buf.readVarInt(),
+                                buf.readUtf(256),
+                                buf.readBoolean()
+                        )
+                );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+}
+└────────────────────────────────────────
+
+═════
+✅ End
+═════

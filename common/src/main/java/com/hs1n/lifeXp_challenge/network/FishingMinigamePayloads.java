@@ -160,7 +160,7 @@ public final class FishingMinigamePayloads {
                             buf.writeVarInt(count);
                             for (int i = 0; i < count; i++) {
                                 FishingMinigameValidator.NoteHitInput in = p.inputs.get(i);
-                                buf.writeByte(in.lane());
+                                buf.writeVarInt(in.lane());
                                 buf.writeVarInt(in.timeMs());
                             }
                         },
@@ -170,7 +170,7 @@ public final class FishingMinigamePayloads {
                             int count = Math.max(0, Math.min(buf.readVarInt(), MAX_ENCODED_INPUTS));
                             List<FishingMinigameValidator.NoteHitInput> list = new ArrayList<>(count);
                             for (int i = 0; i < count; i++) {
-                                int lane = buf.readByte();
+                                int lane = buf.readVarInt();
                                 int timeMs = buf.readVarInt();
                                 list.add(new FishingMinigameValidator.NoteHitInput(lane, timeMs));
                             }

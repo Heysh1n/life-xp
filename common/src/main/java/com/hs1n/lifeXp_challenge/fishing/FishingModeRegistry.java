@@ -12,6 +12,7 @@ public final class FishingModeRegistry {
 
     static {
         register(PianoModeHandler.INSTANCE);
+        register(OsuModeHandler.INSTANCE);
         register(DuelModeHandler.INSTANCE);
     }
 
