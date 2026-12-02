@@ -15,7 +15,7 @@ import java.util.Map;
  */
 public class DuelSectionConfig {
 
-    private boolean enabled = false;
+    private volatile boolean enabled = false;
     private int approachMs = 900;
     private double edgeBandWidthPct = 12.0;
     private int minGapMs = 120;

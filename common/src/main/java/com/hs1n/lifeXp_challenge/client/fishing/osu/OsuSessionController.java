@@ -47,6 +47,7 @@ public final class OsuSessionController {
     private int previewGoods = 0;
     private int previewMisses = 0;
     private int previewStrayMisses = 0;
+    private boolean finished = false;
 
     public OsuSessionController(
             FishingMinigamePayloads.StartFishingMinigamePayload startPayload,
@@ -84,6 +85,7 @@ public final class OsuSessionController {
     public int getPreviewPerfects() { return previewPerfects; }
     public int getPreviewGoods() { return previewGoods; }
     public int getTotalMisses() { return previewMisses + previewStrayMisses; }
+    public boolean isFinished() { return finished; }
 
     public double getLiveAccuracyPct() {
         int resolvedCount = previewPerfects + previewGoods + previewMisses;
@@ -168,7 +170,11 @@ public final class OsuSessionController {
             }
         }
 
-        return patternElapsedMs >= pattern.totalDurationMs();
+        if (patternElapsedMs >= pattern.totalDurationMs()) {
+            finished = true;
+            return true;
+        }
+        return false;
     }
 
     /**

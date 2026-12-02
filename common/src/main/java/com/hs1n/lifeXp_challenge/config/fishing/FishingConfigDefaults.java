@@ -51,39 +51,54 @@ public final class FishingConfigDefaults {
     }
 
     /**
-     * Детерминированный выбор режима по сиду сессии и настроенным весам (PIANO / OSU_CIRCLES / DUEL).
-     * Учитывает флаги {@code isOsuEnabled()} и {@code isDuelEnabled()}.
-     * Если все доступные веса равны 0 — безопасный fallback на PIANO.
+     * Детерминированный выбор режима по сиду сессии и эффективным процентам 0..100%
+     * из {@link FishingMinigameConfig.ModeWeightPair#resolveEffective(boolean, boolean)}.
+     * Если эффективный вес Пианино равен 0%, гарантированно выбирается активный дополнительный режим
+     * без отката на PIANO.
      */
     public static FishingMinigameMode selectModeForCatch(FishingMinigameConfig cfg, long seed, FishingCatchTier tier) {
+        if (cfg == null) {
+            return FishingMinigameMode.PIANO;
+        }
+        boolean osuEnabled = cfg.isOsuEnabled();
+        boolean duelEnabled = cfg.isDuelEnabled();
+        if (!osuEnabled && !duelEnabled) {
+            return FishingMinigameMode.PIANO;
+        }
+
         FishingMinigameConfig.ModeWeightPair pair = (cfg.isUseTierModeWeights() && tier != null)
-                ? cfg.getTierModeWeights().getOrDefault(tier.getConfigKey(), cfg.getModeWeights())
+                ? cfg.getTierModeWeight(tier)
                 : cfg.getModeWeights();
 
-        int pianoW = Math.max(0, pair.getPianoWeight());
-        int osuW = cfg.isOsuEnabled() ? Math.max(0, pair.getOsuWeight()) : 0;
-        int duelW = cfg.isDuelEnabled() ? Math.max(0, pair.getDuelWeight()) : 0;
-        int total = pianoW + osuW + duelW;
+        FishingMinigameConfig.EffectiveWeights eff = pair.resolveEffective(osuEnabled, duelEnabled);
+        int pianoPct = eff.piano();
+        int osuPct = eff.osu();
+        int duelPct = eff.duel();
 
+        // Однозначные 100% исходы без отката на PIANO при pianoPct == 0
+        if (pianoPct <= 0) {
+            if (osuPct > 0 && duelPct <= 0) {
+                return FishingMinigameMode.OSU_CIRCLES;
+            }
+            if (duelPct > 0 && osuPct <= 0) {
+                return FishingMinigameMode.DUEL;
+            }
+        }
+        if (osuPct <= 0 && duelPct <= 0) {
+            return FishingMinigameMode.PIANO;
+        }
+
+        int total = pianoPct + osuPct + duelPct;
         if (total <= 0) {
-            return FishingMinigameMode.PIANO;
-        }
-        if (osuW == 0 && duelW == 0) {
-            return FishingMinigameMode.PIANO;
-        }
-        if (pianoW == 0 && duelW == 0) {
-            return FishingMinigameMode.OSU_CIRCLES;
-        }
-        if (pianoW == 0 && osuW == 0) {
-            return FishingMinigameMode.DUEL;
+            return osuEnabled ? FishingMinigameMode.OSU_CIRCLES : FishingMinigameMode.DUEL;
         }
 
         Random rng = new Random(seed ^ MODE_WEIGHT_SALT);
         int roll = rng.nextInt(total);
-        if (roll < pianoW) {
+        if (roll < pianoPct) {
             return FishingMinigameMode.PIANO;
         }
-        if (roll < pianoW + osuW) {
+        if (roll < pianoPct + osuPct) {
             return FishingMinigameMode.OSU_CIRCLES;
         }
         return FishingMinigameMode.DUEL;

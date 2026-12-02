@@ -7,7 +7,7 @@ import com.google.gson.JsonObject;
  */
 public class OsuSectionConfig {
 
-    private boolean enabled = true;
+    private volatile boolean enabled = true;
     private int approachMs = 1000;
     private int circleRadiusPx = 22;
     private String keyPrimary = "key.keyboard.z";

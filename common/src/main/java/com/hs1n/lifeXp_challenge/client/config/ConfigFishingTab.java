@@ -1,10 +1,13 @@
 package com.hs1n.lifeXp_challenge.client.config;
 
 import com.hs1n.lifeXp_challenge.config.FishingMinigameConfig;
+import com.hs1n.lifeXp_challenge.config.LifeXpConfig;
 import com.hs1n.lifeXp_challenge.fishing.FishingCatchTier;
 import dev.isxander.yacl3.api.ConfigCategory;
+import dev.isxander.yacl3.api.LabelOption;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
+import dev.isxander.yacl3.api.OptionEventListener;
 import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.api.controller.BooleanControllerBuilder;
 import dev.isxander.yacl3.api.controller.DoubleFieldControllerBuilder;
@@ -14,8 +17,11 @@ import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.StringControllerBuilder;
 import net.minecraft.network.chat.Component;
 
+import java.util.function.Supplier;
+
 /**
- * Вкладка YACL v3: «Ритм-рыбалка» (общие настройки, окна, награды, сеть, тембры и паттерны тиров).
+ * Вкладка YACL v3: «Ритм-рыбалка» (общие настройки, динамическое распределение режимов 100%,
+ * окна, награды, сеть, тембры и паттерны тиров).
  */
 final class ConfigFishingTab {
 
@@ -31,58 +37,79 @@ final class ConfigFishingTab {
                 .option(Option.<Boolean>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.enabled"))
                         .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.enabled.desc")))
-                        .binding(fDef.isEnabled(), fCfg::isEnabled, fCfg::setEnabled)
+                        .binding(fDef.isEnabled(),
+                                () -> LifeXpConfig.INSTANCE.getFishing().isEnabled(),
+                                v -> LifeXpConfig.INSTANCE.getFishing().setEnabled(v))
                         .controller(opt -> BooleanControllerBuilder.create(opt).coloured(true))
                         .build())
                 .option(Option.<Boolean>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.allow_in_creative"))
                         .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.allow_in_creative.desc")))
-                        .binding(fDef.isAllowInCreative(), fCfg::isAllowInCreative, fCfg::setAllowInCreative)
+                        .binding(fDef.isAllowInCreative(),
+                                () -> LifeXpConfig.INSTANCE.getFishing().isAllowInCreative(),
+                                v -> LifeXpConfig.INSTANCE.getFishing().setAllowInCreative(v))
                         .controller(opt -> BooleanControllerBuilder.create(opt).coloured(true))
                         .build())
                 .option(Option.<Integer>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.start_countdown"))
                         .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.start_countdown.desc")))
-                        .binding(fDef.getStartCountdownSec(), fCfg::getStartCountdownSec, fCfg::setStartCountdownSec)
+                        .binding(fDef.getStartCountdownSec(),
+                                () -> LifeXpConfig.INSTANCE.getFishing().getStartCountdownSec(),
+                                v -> LifeXpConfig.INSTANCE.getFishing().setStartCountdownSec(v))
                         .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 10).step(1))
                         .build())
                 .option(Option.<Boolean>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.auto_start_on_bite"))
                         .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.auto_start_on_bite.desc")))
-                        .binding(fDef.isAutoStartOnBite(), fCfg::isAutoStartOnBite, fCfg::setAutoStartOnBite)
+                        .binding(fDef.isAutoStartOnBite(),
+                                () -> LifeXpConfig.INSTANCE.getFishing().isAutoStartOnBite(),
+                                v -> LifeXpConfig.INSTANCE.getFishing().setAutoStartOnBite(v))
                         .controller(opt -> BooleanControllerBuilder.create(opt).coloured(true))
                         .build())
                 .option(Option.<Integer>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.water_lost_grace"))
                         .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.water_lost_grace.desc")))
-                        .binding(fDef.getWaterLostGraceTicks(), fCfg::getWaterLostGraceTicks, fCfg::setWaterLostGraceTicks)
+                        .binding(fDef.getWaterLostGraceTicks(),
+                                () -> LifeXpConfig.INSTANCE.getFishing().getWaterLostGraceTicks(),
+                                v -> LifeXpConfig.INSTANCE.getFishing().setWaterLostGraceTicks(v))
                         .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(1, 100).step(1))
                         .build())
                 .option(Option.<Integer>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.lane_count"))
                         .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.lane_count.desc")))
-                        .binding(fDef.getLaneCount(), fCfg::getLaneCount, fCfg::setLaneCount)
+                        .binding(fDef.getLaneCount(),
+                                () -> LifeXpConfig.INSTANCE.getFishing().getLaneCount(),
+                                v -> LifeXpConfig.INSTANCE.getFishing().setLaneCount(v))
                         .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(2, 6).step(1))
                         .build())
                 .option(Option.<Integer>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.note_scroll_ms"))
                         .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.note_scroll_ms.desc")))
-                        .binding(fDef.getNoteScrollTimeMs(), fCfg::getNoteScrollTimeMs, fCfg::setNoteScrollTimeMs)
+                        .binding(fDef.getNoteScrollTimeMs(),
+                                () -> LifeXpConfig.INSTANCE.getFishing().getNoteScrollTimeMs(),
+                                v -> LifeXpConfig.INSTANCE.getFishing().setNoteScrollTimeMs(v))
                         .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(700, 3000).step(50))
                         .build())
                 .option(Option.<Boolean>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.abort_on_damage"))
                         .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.abort_on_damage.desc")))
-                        .binding(fDef.isAbortOnDamage(), fCfg::isAbortOnDamage, fCfg::setAbortOnDamage)
+                        .binding(fDef.isAbortOnDamage(),
+                                () -> LifeXpConfig.INSTANCE.getFishing().isAbortOnDamage(),
+                                v -> LifeXpConfig.INSTANCE.getFishing().setAbortOnDamage(v))
                         .controller(opt -> BooleanControllerBuilder.create(opt).coloured(true))
                         .build())
                 .option(Option.<Boolean>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.announce_rare"))
                         .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.announce_rare.desc")))
-                        .binding(fDef.isAnnounceRareCatch(), fCfg::isAnnounceRareCatch, fCfg::setAnnounceRareCatch)
+                        .binding(fDef.isAnnounceRareCatch(),
+                                () -> LifeXpConfig.INSTANCE.getFishing().isAnnounceRareCatch(),
+                                v -> LifeXpConfig.INSTANCE.getFishing().setAnnounceRareCatch(v))
                         .controller(opt -> BooleanControllerBuilder.create(opt).coloured(true))
                         .build())
                 .build());
+
+        // ── Распределение режимов (100%) с динамическими якорями ──
+        buildModeDistributionGroups(fishingCategory, fCfg, fDef);
 
         // ── Окна попаданий (мс) и масштабирование по уровню XP ──
         fishingCategory.group(OptionGroup.createBuilder()
@@ -257,5 +284,236 @@ final class ConfigFishingTab {
         }
 
         return fishingCategory.build();
+    }
+
+    /**
+     * Строит группу «Распределение режимов (100%)» и свёрнутую подгруппу по тирам.
+     * Количество слайдеров якорей физически зависит от активных режимов (0, 1 или 2 якоря).
+     */
+    private static void buildModeDistributionGroups(
+            ConfigCategory.Builder fishingCategory,
+            FishingMinigameConfig fCfg,
+            FishingMinigameConfig fDef
+    ) {
+        boolean osuEnabled = fCfg.isOsuEnabled();
+        boolean duelEnabled = fCfg.isDuelEnabled();
+
+        var weightsGroup = OptionGroup.createBuilder()
+                .name(Component.translatable("lifexp.config.fishing.group.mode_weights"))
+                .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.group.mode_weights.desc")));
+
+        if (!osuEnabled && !duelEnabled) {
+            // Случай 1: активно только Пианино — 0 якорей, только информационная метка
+            weightsGroup.option(LabelOption.create(
+                    Component.translatable("lifexp.config.fishing.weights.piano_only")));
+            fishingCategory.group(weightsGroup.build());
+            return;
+        }
+
+        addAnchorSliders(
+                weightsGroup,
+                () -> LifeXpConfig.INSTANCE.getFishing().getModeWeights(),
+                fDef.getModeWeights(),
+                null,
+                osuEnabled,
+                duelEnabled
+        );
+
+        weightsGroup.option(Option.<Boolean>createBuilder()
+                .name(Component.translatable("lifexp.config.fishing.duel.use_tier_weights"))
+                .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.duel.use_tier_weights.desc")))
+                .binding(fDef.isUseTierModeWeights(),
+                        () -> LifeXpConfig.INSTANCE.getFishing().isUseTierModeWeights(),
+                        v -> LifeXpConfig.INSTANCE.getFishing().setUseTierModeWeights(v))
+                .controller(opt -> BooleanControllerBuilder.create(opt).coloured(true))
+                .build());
+
+        fishingCategory.group(weightsGroup.build());
+
+        // Свёрнутая подгруппа переопределения по тирам с той же динамической логикой якорей
+        var tierWeightsGroup = OptionGroup.createBuilder()
+                .name(Component.translatable("lifexp.config.fishing.group.tier_mode_weights"))
+                .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.group.tier_mode_weights.desc")))
+                .collapsed(true);
+
+        for (FishingCatchTier tier : FishingCatchTier.values()) {
+            Component tierName = Component.translatable(tier.getTranslationKey());
+            addAnchorSliders(
+                    tierWeightsGroup,
+                    () -> LifeXpConfig.INSTANCE.getFishing().getTierModeWeight(tier),
+                    fDef.getTierModeWeight(tier),
+                    tierName,
+                    osuEnabled,
+                    duelEnabled
+            );
+        }
+        fishingCategory.group(tierWeightsGroup.build());
+    }
+
+    /**
+     * Добавляет в группу строго 1 слайдер (если активен 1 доп. режим) или 2 связанных слайдера
+     * (если активны оба доп. режима: 0 <= split1 <= split2 <= 100).
+     */
+    private static void addAnchorSliders(
+            OptionGroup.Builder group,
+            Supplier<FishingMinigameConfig.ModeWeightPair> pairSupplier,
+            FishingMinigameConfig.ModeWeightPair defPair,
+            Component tierPrefix,
+            boolean osuEnabled,
+            boolean duelEnabled
+    ) {
+        if (osuEnabled && !duelEnabled) {
+            // Случай 2: Пианино + osu! — строго 1 якорь
+            Component name = tierPrefix == null
+                    ? Component.translatable("lifexp.config.fishing.weights.split1_piano_osu")
+                    : Component.translatable("lifexp.config.fishing.weights.tier_split1_piano_osu", tierPrefix);
+            group.option(Option.<Integer>createBuilder()
+                    .name(name)
+                    .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.weights.split1_piano_osu.desc")))
+                    .binding(
+                            defPair.getSplit1(true, false),
+                            () -> pairSupplier.get().getSplit1(true, false),
+                            v -> pairSupplier.get().applyAnchors(v, 100, true, false)
+                    )
+                    .controller(opt -> IntegerSliderControllerBuilder.create(opt)
+                            .range(0, 100)
+                            .step(5)
+                            .formatValue(v -> Component.translatable(
+                                    "lifexp.config.fishing.weights.fmt_piano_osu",
+                                    v, v, 100 - v
+                            )))
+                    .build());
+            return;
+        }
+
+        if (!osuEnabled && duelEnabled) {
+            // Случай 3: Пианино + Дуэль — строго 1 якорь
+            Component name = tierPrefix == null
+                    ? Component.translatable("lifexp.config.fishing.weights.split1_piano_duel")
+                    : Component.translatable("lifexp.config.fishing.weights.tier_split1_piano_duel", tierPrefix);
+            group.option(Option.<Integer>createBuilder()
+                    .name(name)
+                    .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.weights.split1_piano_duel.desc")))
+                    .binding(
+                            defPair.getSplit1(false, true),
+                            () -> pairSupplier.get().getSplit1(false, true),
+                            v -> pairSupplier.get().applyAnchors(v, v, false, true)
+                    )
+                    .controller(opt -> IntegerSliderControllerBuilder.create(opt)
+                            .range(0, 100)
+                            .step(5)
+                            .formatValue(v -> Component.translatable(
+                                    "lifexp.config.fishing.weights.fmt_piano_duel",
+                                    v, v, 100 - v
+                            )))
+                    .build());
+            return;
+        }
+
+        // Случай 4: Пианино + osu! + Дуэль — 2 связанных якоря (0 <= split1 <= split2 <= 100)
+        @SuppressWarnings("unchecked")
+        final Option<Integer>[] split1Ref = new Option[1];
+        @SuppressWarnings("unchecked")
+        final Option<Integer>[] split2Ref = new Option[1];
+        final boolean[] syncing = new boolean[]{false};
+
+        Component split1Name = tierPrefix == null
+                ? Component.translatable("lifexp.config.fishing.weights.split1_all")
+                : Component.translatable("lifexp.config.fishing.weights.tier_split1_all", tierPrefix);
+        Component split2Name = tierPrefix == null
+                ? Component.translatable("lifexp.config.fishing.weights.split2_all")
+                : Component.translatable("lifexp.config.fishing.weights.tier_split2_all", tierPrefix);
+
+        Option<Integer> split1Opt = Option.<Integer>createBuilder()
+                .name(split1Name)
+                .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.weights.split1_all.desc")))
+                .binding(
+                        defPair.getSplit1(true, true),
+                        () -> pairSupplier.get().getSplit1(true, true),
+                        v -> {
+                            int s2 = split2Ref[0] != null
+                                    ? split2Ref[0].pendingValue()
+                                    : pairSupplier.get().getSplit2(true, true);
+                            pairSupplier.get().applyAnchors(v, Math.max(v, s2), true, true);
+                        }
+                )
+                .controller(opt -> IntegerSliderControllerBuilder.create(opt)
+                        .range(0, 100)
+                        .step(5)
+                        .formatValue(v -> {
+                            int s1 = v;
+                            int s2 = split2Ref[0] != null
+                                    ? Math.max(s1, split2Ref[0].pendingValue())
+                                    : Math.max(s1, pairSupplier.get().getSplit2(true, true));
+                            return Component.translatable(
+                                    "lifexp.config.fishing.weights.fmt_all",
+                                    s1, s1, s2 - s1, 100 - s2
+                            );
+                        }))
+                .addListener((opt, event) -> {
+                    if (event != OptionEventListener.Event.STATE_CHANGE || syncing[0]) return;
+                    Option<Integer> s2Opt = split2Ref[0];
+                    if (s2Opt == null) return;
+                    int s1 = opt.pendingValue();
+                    int s2 = s2Opt.pendingValue();
+                    if (s1 > s2) {
+                        syncing[0] = true;
+                        try {
+                            s2Opt.requestSet(s1);
+                        } finally {
+                            syncing[0] = false;
+                        }
+                    }
+                })
+                .build();
+
+        Option<Integer> split2Opt = Option.<Integer>createBuilder()
+                .name(split2Name)
+                .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.weights.split2_all.desc")))
+                .binding(
+                        defPair.getSplit2(true, true),
+                        () -> pairSupplier.get().getSplit2(true, true),
+                        v -> {
+                            int s1 = split1Ref[0] != null
+                                    ? split1Ref[0].pendingValue()
+                                    : pairSupplier.get().getSplit1(true, true);
+                            pairSupplier.get().applyAnchors(s1, Math.max(s1, v), true, true);
+                        }
+                )
+                .controller(opt -> IntegerSliderControllerBuilder.create(opt)
+                        .range(0, 100)
+                        .step(5)
+                        .formatValue(v -> {
+                            int s1 = split1Ref[0] != null
+                                    ? split1Ref[0].pendingValue()
+                                    : pairSupplier.get().getSplit1(true, true);
+                            int s2 = Math.max(s1, v);
+                            return Component.translatable(
+                                    "lifexp.config.fishing.weights.fmt_all",
+                                    s2, s1, s2 - s1, 100 - s2
+                            );
+                        }))
+                .addListener((opt, event) -> {
+                    if (event != OptionEventListener.Event.STATE_CHANGE || syncing[0]) return;
+                    Option<Integer> s1Opt = split1Ref[0];
+                    if (s1Opt == null) return;
+                    int s1 = s1Opt.pendingValue();
+                    int s2 = opt.pendingValue();
+                    if (s2 < s1) {
+                        syncing[0] = true;
+                        try {
+                            opt.requestSet(s1);
+                        } finally {
+                            syncing[0] = false;
+                        }
+                    }
+                })
+                .build();
+
+        split1Ref[0] = split1Opt;
+        split2Ref[0] = split2Opt;
+
+        group.option(split1Opt);
+        group.option(split2Opt);
     }
 }

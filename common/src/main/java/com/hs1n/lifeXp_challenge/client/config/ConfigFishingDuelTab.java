@@ -1,90 +1,43 @@
 package com.hs1n.lifeXp_challenge.client.config;
 
 import com.hs1n.lifeXp_challenge.config.FishingMinigameConfig;
+import com.hs1n.lifeXp_challenge.config.LifeXpConfig;
 import com.hs1n.lifeXp_challenge.fishing.FishingCatchTier;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
+import dev.isxander.yacl3.api.OptionEventListener;
 import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.api.controller.BooleanControllerBuilder;
 import dev.isxander.yacl3.api.controller.DoubleSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.StringControllerBuilder;
+import dev.isxander.yacl3.gui.YACLScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * 5-я вкладка YACL v3: «Режимы: osu! и Дуэль».
- * Включает веса выбора режимов (Пианино / osu! Circles / Дуэль),
- * секцию настроек «osu! Circles» и опциональную секцию «Дуэль-танец».
+ * Содержит тумблеры включения и индивидуальные настройки режимов «osu! Circles» и «Дуэль-танец».
+ * Распределение шансов (якоря 0..100%) вынесено в {@link ConfigFishingTab} и перестраивается динамически
+ * при переключении тумблеров osu.enabled / duel.enabled.
  */
 final class ConfigFishingDuelTab {
 
     private ConfigFishingDuelTab() {}
 
-    static ConfigCategory buildDuelCategory(FishingMinigameConfig fCfg, FishingMinigameConfig fDef) {
+    static ConfigCategory buildDuelCategory(
+            FishingMinigameConfig fCfg,
+            FishingMinigameConfig fDef,
+            Screen parent,
+            AtomicReference<YACLScreen> activeScreenRef,
+            AtomicBoolean rebuildScheduled
+    ) {
         var modesCategory = ConfigCategory.createBuilder()
                 .name(Component.translatable("lifexp.config.category.fishing_duel"));
-
-        // ── Веса выбора режимов (Пианино / osu! Circles / Дуэль) ──
-        var weightsGroup = OptionGroup.createBuilder()
-                .name(Component.translatable("lifexp.config.fishing.duel.group.weights"))
-                .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.duel.group.weights.desc")))
-                .option(Option.<Integer>createBuilder()
-                        .name(Component.translatable("lifexp.config.fishing.duel.weight_piano"))
-                        .binding(fDef.getModeWeights().getPianoWeight(),
-                                () -> fCfg.getModeWeights().getPianoWeight(),
-                                v -> fCfg.getModeWeights().setPianoWeight(v))
-                        .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 100).step(5))
-                        .build())
-                .option(Option.<Integer>createBuilder()
-                        .name(Component.translatable("lifexp.config.fishing.duel.weight_osu"))
-                        .binding(fDef.getModeWeights().getOsuWeight(),
-                                () -> fCfg.getModeWeights().getOsuWeight(),
-                                v -> fCfg.getModeWeights().setOsuWeight(v))
-                        .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 100).step(5))
-                        .build())
-                .option(Option.<Integer>createBuilder()
-                        .name(Component.translatable("lifexp.config.fishing.duel.weight_duel"))
-                        .binding(fDef.getModeWeights().getDuelWeight(),
-                                () -> fCfg.getModeWeights().getDuelWeight(),
-                                v -> fCfg.getModeWeights().setDuelWeight(v))
-                        .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 100).step(5))
-                        .build())
-                .option(Option.<Boolean>createBuilder()
-                        .name(Component.translatable("lifexp.config.fishing.duel.use_tier_weights"))
-                        .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.duel.use_tier_weights.desc")))
-                        .binding(fDef.isUseTierModeWeights(), fCfg::isUseTierModeWeights, fCfg::setUseTierModeWeights)
-                        .controller(opt -> BooleanControllerBuilder.create(opt).coloured(true))
-                        .build());
-        modesCategory.group(weightsGroup.build());
-
-        // ── Переопределение весов по тирам ──
-        var tierWeightsGroup = OptionGroup.createBuilder()
-                .name(Component.translatable("lifexp.config.fishing.duel.group.tier_weights"))
-                .collapsed(true);
-        for (FishingCatchTier tier : FishingCatchTier.values()) {
-            FishingMinigameConfig.ModeWeightPair twCfg = fCfg.getTierModeWeight(tier);
-            FishingMinigameConfig.ModeWeightPair twDef = fDef.getTierModeWeight(tier);
-            tierWeightsGroup.option(Option.<Integer>createBuilder()
-                    .name(Component.translatable("lifexp.config.fishing.duel.tier_weight_piano",
-                            Component.translatable(tier.getTranslationKey())))
-                    .binding(twDef.getPianoWeight(), twCfg::getPianoWeight, twCfg::setPianoWeight)
-                    .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 100).step(5))
-                    .build());
-            tierWeightsGroup.option(Option.<Integer>createBuilder()
-                    .name(Component.translatable("lifexp.config.fishing.duel.tier_weight_osu",
-                            Component.translatable(tier.getTranslationKey())))
-                    .binding(twDef.getOsuWeight(), twCfg::getOsuWeight, twCfg::setOsuWeight)
-                    .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 100).step(5))
-                    .build());
-            tierWeightsGroup.option(Option.<Integer>createBuilder()
-                    .name(Component.translatable("lifexp.config.fishing.duel.tier_weight_duel",
-                            Component.translatable(tier.getTranslationKey())))
-                    .binding(twDef.getDuelWeight(), twCfg::getDuelWeight, twCfg::setDuelWeight)
-                    .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 100).step(5))
-                    .build());
-        }
-        modesCategory.group(tierWeightsGroup.build());
 
         // ── Секция «osu! Circles» ──
         var osuGroup = OptionGroup.createBuilder()
@@ -93,8 +46,23 @@ final class ConfigFishingDuelTab {
                 .option(Option.<Boolean>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.osu.enabled"))
                         .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.osu.enabled.desc")))
-                        .binding(fDef.isOsuEnabled(), fCfg::isOsuEnabled, fCfg::setOsuEnabled)
+                        .binding(fDef.isOsuEnabled(),
+                                () -> LifeXpConfig.INSTANCE.getFishing().isOsuEnabled(),
+                                v -> LifeXpConfig.INSTANCE.getFishing().setOsuEnabled(v))
                         .controller(opt -> BooleanControllerBuilder.create(opt).coloured(true))
+                        .addListener((opt, event) -> {
+                            if (event != OptionEventListener.Event.STATE_CHANGE) return;
+                            boolean newVal = opt.pendingValue();
+                            FishingMinigameConfig live = LifeXpConfig.INSTANCE.getFishing();
+                            if (live.isOsuEnabled() == newVal) return;
+                            LifeXpConfigScreen.applyAndRebuild(
+                                    parent,
+                                    LifeXpConfigScreen.TAB_FISHING_MODES,
+                                    activeScreenRef,
+                                    rebuildScheduled,
+                                    () -> live.setOsuEnabled(newVal)
+                            );
+                        })
                         .build())
                 .option(Option.<Integer>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.osu.approach_ms"))
@@ -135,8 +103,23 @@ final class ConfigFishingDuelTab {
                 .option(Option.<Boolean>createBuilder()
                         .name(Component.translatable("lifexp.config.fishing.duel.enabled"))
                         .description(OptionDescription.of(Component.translatable("lifexp.config.fishing.duel.enabled.desc")))
-                        .binding(fDef.isDuelEnabled(), fCfg::isDuelEnabled, fCfg::setDuelEnabled)
+                        .binding(fDef.isDuelEnabled(),
+                                () -> LifeXpConfig.INSTANCE.getFishing().isDuelEnabled(),
+                                v -> LifeXpConfig.INSTANCE.getFishing().setDuelEnabled(v))
                         .controller(opt -> BooleanControllerBuilder.create(opt).coloured(true))
+                        .addListener((opt, event) -> {
+                            if (event != OptionEventListener.Event.STATE_CHANGE) return;
+                            boolean newVal = opt.pendingValue();
+                            FishingMinigameConfig live = LifeXpConfig.INSTANCE.getFishing();
+                            if (live.isDuelEnabled() == newVal) return;
+                            LifeXpConfigScreen.applyAndRebuild(
+                                    parent,
+                                    LifeXpConfigScreen.TAB_FISHING_MODES,
+                                    activeScreenRef,
+                                    rebuildScheduled,
+                                    () -> live.setDuelEnabled(newVal)
+                            );
+                        })
                         .build());
         modesCategory.group(duelModeGroup.build());
 

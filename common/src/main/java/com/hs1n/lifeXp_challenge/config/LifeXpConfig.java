@@ -15,7 +15,7 @@ public class LifeXpConfig {
     private static final Path CONFIG_PATH = Platform.getConfigFolder().resolve("life_xp_challenge.json");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    public static LifeXpConfig INSTANCE = new LifeXpConfig();
+    public static volatile LifeXpConfig INSTANCE = new LifeXpConfig();
 
     private int maxLevel = 1000;
     private boolean showDeathCoordinates = true;

@@ -33,10 +33,15 @@ public class FishingMinigameConfig {
     public static final int DEFAULT_KEY_S = 83;
     public static final int DEFAULT_KEY_L = 76;
 
+    /**
+     * Эффективное процентное распределение режимов на единой шкале 0..100% (всегда piano + osu + duel == 100).
+     */
+    public record EffectiveWeights(int piano, int osu, int duel) {}
+
     public static class ModeWeightPair {
-        private int pianoWeight;
-        private int osuWeight;
-        private int duelWeight;
+        private volatile int pianoWeight;
+        private volatile int osuWeight;
+        private volatile int duelWeight;
 
         public ModeWeightPair(int pianoWeight, int duelWeight) {
             this(pianoWeight, 0, duelWeight);
@@ -56,6 +61,108 @@ public class FishingMinigameConfig {
 
         public int getDuelWeight() { return duelWeight; }
         public void setDuelWeight(int w) { this.duelWeight = Math.max(0, Math.min(1000, w)); }
+
+        /**
+         * Вычисляет эффективные проценты на единой шкале 0..100% с учётом активных режимов:
+         * 1) !osu && !duel -> Piano 100, osu 0, Duel 0
+         * 2) osu && !duel  -> Piano = split1, osu = 100 - split1, Duel = 0
+         * 3) !osu && duel  -> Piano = split1, osu = 0, Duel = 100 - split1
+         * 4) osu && duel   -> Piano = split1, osu = split2 - split1, Duel = 100 - split2 (0 <= split1 <= split2 <= 100)
+         */
+        public EffectiveWeights resolveEffective(boolean osuEnabled, boolean duelEnabled) {
+            if (!osuEnabled && !duelEnabled) {
+                return new EffectiveWeights(100, 0, 0);
+            }
+
+            int p = Math.max(0, pianoWeight);
+            int o = Math.max(0, osuWeight);
+            int d = Math.max(0, duelWeight);
+
+            if (osuEnabled && !duelEnabled) {
+                int split1;
+                if (o == 0 && d > 0 && p + d <= 100) {
+                    // Переключение с пары Piano+Duel (или старый v4-конфиг без osu) — сохраняем долю Piano
+                    split1 = clamp0To100(p);
+                } else if (p + o == 100) {
+                    split1 = p;
+                } else if (p + o > 0) {
+                    split1 = clamp0To100((int) Math.round(p * 100.0 / (p + o)));
+                } else {
+                    split1 = (d > 0) ? 0 : 65;
+                }
+                return new EffectiveWeights(split1, 100 - split1, 0);
+            }
+
+            if (!osuEnabled) {
+                // duelEnabled == true
+                int split1;
+                if (d == 0 && o > 0 && p + o <= 100) {
+                    // Переключение с пары Piano+osu на Piano+Duel — сохраняем долю Piano
+                    split1 = clamp0To100(p);
+                } else if (p + d == 100) {
+                    split1 = p;
+                } else if (p + d > 0) {
+                    split1 = clamp0To100((int) Math.round(p * 100.0 / (p + d)));
+                } else {
+                    split1 = (o > 0) ? 0 : 65;
+                }
+                return new EffectiveWeights(split1, 0, 100 - split1);
+            }
+
+            // Все 3 режима активны (osuEnabled && duelEnabled)
+            int sum = p + o + d;
+            int split1;
+            int split2;
+            if (sum == 100) {
+                split1 = p;
+                split2 = p + o;
+            } else if (sum > 0) {
+                split1 = clamp0To100((int) Math.round(p * 100.0 / sum));
+                split2 = Math.max(split1, clamp0To100((int) Math.round((p + o) * 100.0 / sum)));
+            } else {
+                split1 = 50;
+                split2 = 85;
+            }
+            return new EffectiveWeights(split1, split2 - split1, 100 - split2);
+        }
+
+        /** Позиция первого якоря (граница Пианино, 0..100). */
+        public int getSplit1(boolean osuEnabled, boolean duelEnabled) {
+            return resolveEffective(osuEnabled, duelEnabled).piano();
+        }
+
+        /** Позиция второго якоря (граница Пианино + osu!, split1..100). */
+        public int getSplit2(boolean osuEnabled, boolean duelEnabled) {
+            EffectiveWeights eff = resolveEffective(osuEnabled, duelEnabled);
+            return eff.piano() + eff.osu();
+        }
+
+        /** Применяет якоря 0..100 к сохранённым весам с гарантией суммы 100 и 0 <= split1 <= split2 <= 100. */
+        public void applyAnchors(int split1, int split2, boolean osuEnabled, boolean duelEnabled) {
+            int s1 = clamp0To100(split1);
+            if (!osuEnabled && !duelEnabled) {
+                this.pianoWeight = 100;
+                this.osuWeight = 0;
+                this.duelWeight = 0;
+            } else if (osuEnabled && !duelEnabled) {
+                this.pianoWeight = s1;
+                this.osuWeight = 100 - s1;
+                this.duelWeight = 0;
+            } else if (!osuEnabled) {
+                this.pianoWeight = s1;
+                this.osuWeight = 0;
+                this.duelWeight = 100 - s1;
+            } else {
+                int s2 = Math.max(s1, clamp0To100(split2));
+                this.pianoWeight = s1;
+                this.osuWeight = s2 - s1;
+                this.duelWeight = 100 - s2;
+            }
+        }
+
+        private static int clamp0To100(int v) {
+            return Math.max(0, Math.min(100, v));
+        }
 
         public JsonObject toJson() {
             JsonObject obj = new JsonObject();
@@ -172,7 +279,7 @@ public class FishingMinigameConfig {
     ));
 
     private final ModeWeightPair modeWeights = new ModeWeightPair(65, 35, 0);
-    private boolean useTierModeWeights = false;
+    private volatile boolean useTierModeWeights = false;
     private final Map<String, ModeWeightPair> tierModeWeights = new LinkedHashMap<>();
 
     private final OsuSectionConfig osuSection = new OsuSectionConfig();
