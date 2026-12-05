@@ -16,11 +16,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Миксин в Player для:
- * 1. Перехвата дропа инвентаря при наличии Пузырька Жизни.
- * 2. Идеально точного расчёта выпадающего опыта при смерти (Death XP Tax) с защитой от Integer Overflow.
- */
 @Mixin(Player.class)
 public abstract class MixinPlayer {
 

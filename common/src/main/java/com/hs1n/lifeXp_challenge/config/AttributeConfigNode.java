@@ -1,11 +1,5 @@
 package com.hs1n.lifeXp_challenge.config;
 
-/**
- * Хранит конфигурацию одного атрибута для кусочно-линейной интерполяции.
- * startValue — модификатор на уровне опыта 0.
- * midValue   — модификатор на уровне опыта maxLevel / 2.
- * endValue   — модификатор на уровне опыта maxLevel.
- */
 public class AttributeConfigNode {
     private double startValue;
     private double midValue;

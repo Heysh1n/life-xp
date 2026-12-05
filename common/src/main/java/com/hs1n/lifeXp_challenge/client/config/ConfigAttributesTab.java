@@ -13,9 +13,6 @@ import net.minecraft.network.chat.Component;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Вкладка YACL v3: «Атрибуты» (кривые start / mid / end по уровню XP).
- */
 final class ConfigAttributesTab {
 
     private static final Map<String, String> ATTR_TRANSLATION_KEYS = new LinkedHashMap<>();

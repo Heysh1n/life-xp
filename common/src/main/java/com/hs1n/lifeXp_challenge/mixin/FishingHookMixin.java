@@ -1,7 +1,7 @@
 package com.hs1n.lifeXp_challenge.mixin;
 
 import com.hs1n.lifeXp_challenge.config.LifeXpConfig;
-import com.hs1n.lifeXp_challenge.fishing.FishingMinigameService;
+import com.hs1n.lifeXp_challenge.fishing.FishingManager;
 import com.hs1n.lifeXp_challenge.util.ExperienceSourceHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -35,16 +35,12 @@ public abstract class FishingHookMixin {
     @Unique
     private int lifeXp$nibbleBefore;
 
-    /**
-     * Замораживает поплавок во время активной ритм-сессии: обнуляет скорость и удерживает
-     * на стартовой позиции, чтобы течение, качание и водные мобы не сдвигали его и не сбрасывали сессию.
-     * Ванильная проверка shouldStopFishing (дистанция > 32, убрана удочка, смерть) сохраняется.
-     */
+    // Keep the bobber pinned while the fishing screen is open so water flow doesn't cancel the session.
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void lifeXp$freezeHookDuringMinigame(CallbackInfo ci) {
         FishingHook self = (FishingHook) (Object) this;
         if (self.level().isClientSide()) return;
-        if (!FishingMinigameService.isHookInActiveSession(self)) return;
+        if (!FishingManager.isHookFrozen(self)) return;
 
         Player owner = self.getPlayerOwner();
         if (owner == null) {
@@ -64,7 +60,7 @@ public abstract class FishingHookMixin {
         }
 
         self.setDeltaMovement(Vec3.ZERO);
-        Vec3 anchor = FishingMinigameService.getHookAnchorPos(self);
+        Vec3 anchor = FishingManager.getHookAnchor(self);
         if (anchor != null) {
             self.setPos(anchor.x, anchor.y, anchor.z);
         }
@@ -75,9 +71,8 @@ public abstract class FishingHookMixin {
     private void lifeXp$beforeRetrieve(ItemStack stack, CallbackInfoReturnable<Integer> cir) {
         FishingHook self = (FishingHook) (Object) this;
         if (!self.level().isClientSide()) {
-            boolean startedOrHandled = FishingMinigameService.tryStartMinigame(
-                    self, stack, this.nibble, this.luck, this.hookedIn != null);
-            if (startedOrHandled) {
+            boolean handled = FishingManager.tryStart(self, stack, this.nibble, this.luck, this.hookedIn != null);
+            if (handled) {
                 cir.setReturnValue(0);
                 return;
             }
@@ -93,7 +88,7 @@ public abstract class FishingHookMixin {
     @Inject(method = "catchingFish", at = @At("HEAD"), cancellable = true)
     private void lifeXp$beforeCatchingFish(BlockPos pos, CallbackInfo ci) {
         FishingHook self = (FishingHook) (Object) this;
-        if (FishingMinigameService.isHookInActiveSession(self)) {
+        if (FishingManager.isHookFrozen(self)) {
             if (this.nibble < 20) {
                 this.nibble = 20;
             }
@@ -108,7 +103,7 @@ public abstract class FishingHookMixin {
         FishingHook self = (FishingHook) (Object) this;
         if (self.level().isClientSide()) return;
         if (this.lifeXp$nibbleBefore <= 0 && this.nibble > 0 && LifeXpConfig.INSTANCE.getFishing().isAutoStartOnBite()) {
-            FishingMinigameService.tryAutoStartOnBite(self, this.nibble, this.luck, this.hookedIn != null);
+            FishingManager.tryAutoStartOnBite(self, this.nibble, this.luck, this.hookedIn != null);
         }
     }
 }

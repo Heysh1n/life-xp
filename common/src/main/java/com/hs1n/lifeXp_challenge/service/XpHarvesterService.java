@@ -6,7 +6,6 @@ import com.hs1n.lifeXp_challenge.util.ExperienceSourceHelper;
 import com.hs1n.lifeXp_challenge.util.ExperienceUtils;
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.BlockEvent;
-import dev.architectury.utils.value.IntValue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -92,7 +91,6 @@ public final class XpHarvesterService {
         if (!(level instanceof ServerLevel serverLevel) || player == null || player.isCreative()) {
             return EventResult.pass();
         }
-        // Skip if vein mining is in progress (prevents recursive triggers)
         if (OreVeinMinerService.IS_VEIN_MINING.get()) {
             return EventResult.pass();
         }
@@ -105,14 +103,11 @@ public final class XpHarvesterService {
 
         RandomSource random = serverLevel.getRandom();
 
-        // 1. Созревший CropBlock (isMaxAge) -> спавн 1-2 ExperienceOrb.
         if (state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state)) {
-            int totalCropXp = 1 + random.nextInt(2);
-            ExperienceOrbHelper.spawnClumpedOrb(serverLevel, Vec3.atCenterOf(pos), totalCropXp);
+            ExperienceOrbHelper.spawnClumpedOrb(serverLevel, Vec3.atCenterOf(pos), 1 + random.nextInt(2));
             return EventResult.pass();
         }
 
-        // 2. Ancient Debris -> 1% от общего опыта игрока, жесткий хардкап Math.min(bonus, 500).
         if (state.is(Blocks.ANCIENT_DEBRIS)) {
             PlacedBlockTracker tracker = PlacedBlockTracker.get(serverLevel);
             if (tracker.contains(pos)) {
@@ -120,25 +115,20 @@ public final class XpHarvesterService {
                 tracker.setDirty();
                 return EventResult.pass();
             }
-            long totalPlayerXp = ExperienceUtils.getPlayerTotalXp(player);
-            int bonus = (int) Math.floor(totalPlayerXp * 0.01);
-            bonus = Math.min(bonus, 500);
+            int bonus = Math.min((int) Math.floor(ExperienceUtils.getPlayerTotalXp(player) * 0.01), 500);
             if (bonus > 0) {
                 spawnOreXp(serverLevel, Vec3.atCenterOf(pos), bonus);
             }
             return EventResult.pass();
         }
 
-        // 3. Ванильные руды (железо, медь, золото, лазурит, редстоун, алмазы) -> бонусный скейлинг опыта от уровня чар.
         int bonusXp = calculateOreBonus(state, enchantLevel, random);
         if (bonusXp > 0) {
             spawnOreXp(serverLevel, Vec3.atCenterOf(pos), bonusXp);
             AdvancementService.addOreXp(player, bonusXp);
         }
 
-        // 4. Ore Vein Miner (XP Harvester level >= 2 on pickaxe)
         OreVeinMinerService.tryVeinMine(serverLevel, player, pos, state, tool, enchantLevel);
-
         return EventResult.pass();
     }
 

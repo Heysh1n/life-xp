@@ -1,66 +1,35 @@
 package com.hs1n.lifeXp_challenge.util;
 
 import com.hs1n.lifeXp_challenge.service.AttributeService;
+import com.hs1n.lifeXp_challenge.service.StoryEventManager;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
-/**
- * Утилита для точной нелинейной работы с очками опыта Minecraft в O(1).
- * Корректно рассчитывает полный опыт из уровней и прогресса без циклов,
- * предотвращая Watchdog Crash и переполнение 32-битного Integer при высоких уровнях.
- */
 public final class ExperienceUtils {
 
     private ExperienceUtils() {}
 
-    /**
-     * Возвращает количество очков опыта, необходимое для перехода с текущего уровня на следующий (O(1)).
-     */
     public static int getXpNeededToLevelUp(int level) {
-        if (level >= 30) {
-            return 112 + (level - 30) * 9;
-        } else if (level >= 15) {
-            return 37 + (level - 15) * 5;
-        } else {
-            return 7 + Math.max(0, level) * 2;
-        }
+        if (level >= 30) return 112 + (level - 30) * 9;
+        if (level >= 15) return 37 + (level - 15) * 5;
+        return 7 + Math.max(0, level) * 2;
     }
 
-    /**
-     * Возвращает общее количество очков опыта от 0 до заданного уровня в O(1).
-     * Формула для уровня L:
-     * L >= 32: 4.5*L^2 - 162.5*L + 2220
-     * L >= 16: 2.5*L^2 - 40.5*L + 360
-     * L < 16:  L^2 + 6*L
-     */
     public static long getTotalXpForLevel(int level) {
         if (level <= 0) return 0L;
         long l = level;
-        if (l >= 32) {
-            return Math.round(4.5 * l * l - 162.5 * l + 2220.0);
-        } else if (l >= 16) {
-            return Math.round(2.5 * l * l - 40.5 * l + 360.0);
-        } else {
-            return l * l + 6L * l;
-        }
+        if (l >= 32) return Math.round(4.5 * l * l - 162.5 * l + 2220.0);
+        if (l >= 16) return Math.round(2.5 * l * l - 40.5 * l + 360.0);
+        return l * l + 6L * l;
     }
 
-    /**
-     * Возвращает точное суммарное количество очков опыта игрока (long),
-     * вычисляя его строго в O(1) из experienceLevel и experienceProgress.
-     */
     public static long getPlayerTotalXp(Player player) {
-        if (player == null) return 0L;
-        int level = player.experienceLevel;
-        if (level < 0) return 0L;
-
-        long base = getTotalXpForLevel(level);
-        long progress = Math.round((double) Math.max(0.0f, Math.min(1.0f, player.experienceProgress)) * player.getXpNeededForNextLevel());
-        return Math.max(0L, base + progress);
+        if (player == null || player.experienceLevel < 0) return 0L;
+        long base = getTotalXpForLevel(player.experienceLevel);
+        float progress = Math.max(0.0f, Math.min(1.0f, player.experienceProgress));
+        return Math.max(0L, base + Math.round((double) progress * player.getXpNeededForNextLevel()));
     }
 
-    /**
-     * Расчёт уровня по суммарному пулу очков опыта строго за O(1) без циклов (обратные квадратичные корни).
-     */
     public static int calculateLevelFromXp(long totalXp) {
         if (totalXp <= 0L) return 0;
         int level;
@@ -72,20 +41,15 @@ public final class ExperienceUtils {
             level = (int) Math.floor((325.0 + Math.sqrt(72.0 * totalXp - 54215.0)) / 18.0);
         }
 
-        // Защитная O(1) проверка краевых условий округления корней
+        // Guard against sqrt rounding drift at level boundaries.
         if (getTotalXpForLevel(level + 1) <= totalXp) {
             level++;
         } else if (level > 0 && getTotalXpForLevel(level) > totalXp) {
             level--;
         }
-
         return Math.max(0, level);
     }
 
-    /**
-     * Принудительно устанавливает игроку точное суммарное количество очков опыта (long)
-     * с корректным O(1) пересчётом уровня и полосы прогресса.
-     */
     public static void setPlayerTotalXp(Player player, long totalXp) {
         if (player == null) return;
         totalXp = Math.max(0L, totalXp);
@@ -94,57 +58,36 @@ public final class ExperienceUtils {
         int level = calculateLevelFromXp(totalXp);
         player.experienceLevel = level;
 
-        long base = getTotalXpForLevel(level);
-        long remaining = Math.max(0L, totalXp - base);
+        long remaining = Math.max(0L, totalXp - getTotalXpForLevel(level));
         int needed = getXpNeededToLevelUp(level);
-        player.experienceProgress = needed > 0 ? Math.max(0.0f, Math.min(1.0f, (float) remaining / (float) needed)) : 0.0f;
+        player.experienceProgress = needed > 0 ? Math.max(0.0f, Math.min(1.0f, (float) remaining / needed)) : 0.0f;
 
-        // Пересчёт атрибутов мода
         AttributeService.recalculate(player);
-
-        // Проверка сюжетного босс-эвента на 100 000 XP (v2.0)
-        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-            com.hs1n.lifeXp_challenge.service.StoryEventManager.checkBossEventTrigger(serverPlayer, totalXp);
+        if (player instanceof ServerPlayer serverPlayer) {
+            StoryEventManager.checkBossEventTrigger(serverPlayer, totalXp);
         }
     }
 
-    /**
-     * Добавляет игроку указанное количество очков опыта (long).
-     */
+    public static void setPlayerTotalXp(Player player, int totalXp) {
+        setPlayerTotalXp(player, (long) Math.max(0, totalXp));
+    }
+
     public static void addPlayerTotalXp(Player player, long amount) {
         if (player == null || amount <= 0L) return;
         setPlayerTotalXp(player, getPlayerTotalXp(player) + amount);
     }
 
-    /**
-     * Перегрузка для int totalXp.
-     */
-    public static void setPlayerTotalXp(Player player, int totalXp) {
-        setPlayerTotalXp(player, (long) Math.max(0, totalXp));
-    }
-
-    /**
-     * Вычитает у игрока указанное количество очков опыта (long).
-     * Никогда не прибавляет опыт и не уходит в отрицательные значения.
-     * @return фактически списанное количество очков.
-     */
-    public static long deductPlayerXp(Player player, long pointsToDeduct) {
-        if (player == null || pointsToDeduct <= 0L) return 0L;
+    public static long deductPlayerXp(Player player, long amount) {
+        if (player == null || amount <= 0L) return 0L;
         long current = getPlayerTotalXp(player);
         if (current <= 0L) return 0L;
 
-        long toDeduct = Math.max(0L, Math.min(current, pointsToDeduct));
-        long newXp = Math.max(0L, current - toDeduct);
-        newXp = Math.min(current, newXp);
-
-        setPlayerTotalXp(player, newXp);
-        return toDeduct;
+        long deducted = Math.min(current, amount);
+        setPlayerTotalXp(player, current - deducted);
+        return deducted;
     }
 
-    /**
-     * Перегрузка для обратной совместимости с вызовами, передающими int.
-     */
-    public static int deductPlayerXp(Player player, int pointsToDeduct) {
-        return (int) Math.min(Integer.MAX_VALUE, deductPlayerXp(player, (long) pointsToDeduct));
+    public static int deductPlayerXp(Player player, int amount) {
+        return (int) Math.min(Integer.MAX_VALUE, deductPlayerXp(player, (long) amount));
     }
 }

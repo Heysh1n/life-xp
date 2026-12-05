@@ -5,9 +5,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Player;
 
-/**
- * Утилита для унифицированного форматирования и отправки сообщений мода с префиксом.
- */
 public final class MessageUtils {
 
     private MessageUtils() {}

@@ -25,11 +25,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Глобальное хранилище данных мода LIFE-XP с системой "Двойного маппинга" (Dual-Key Identity Linking).
- * Решает проблему смены UUID на пиратских лаунчерах (Ely.by) и смены никнеймов на лицензии.
- * Файл сохранения: world/data/lifexp_players.dat
- */
 public class LifeXpGlobalData extends SavedData {
 
     public static final String DATA_NAME = "lifexp_players";
@@ -120,30 +115,20 @@ public class LifeXpGlobalData extends SavedData {
         return accounts.computeIfAbsent(internalId, k -> new CompoundTag());
     }
 
-    /**
-     * Алгоритм двойного маппинга (Dual-Key Identity Linking):
-     * 1. Проверяем uuidLinker -> если есть, обновляем nameLinker новым ником (смена ника на лицензии).
-     * 2. Проверяем nameLinker -> если есть, обновляем uuidLinker новым UUID (скачущий UUID на пиратке).
-     * 3. Новый игрок -> генерируем Internal_Account_ID, связываем в обоих мапах и создаём CompoundTag.
-     */
+    // Dual-key linking keeps progression intact across offline UUID shifts and username changes.
     public synchronized String resolveAccountId(UUID uuid, String rawName) {
         String name = rawName.toLowerCase(Locale.ROOT);
         String internalId;
 
-        // ШАГ 1: Проверяем uuidLinker
         if (uuidLinker.containsKey(uuid)) {
             internalId = uuidLinker.get(uuid);
             nameLinker.put(name, internalId);
             setDirty();
-        }
-        // ШАГ 2: Проверяем nameLinker
-        else if (nameLinker.containsKey(name)) {
+        } else if (nameLinker.containsKey(name)) {
             internalId = nameLinker.get(name);
             uuidLinker.put(uuid, internalId);
             setDirty();
-        }
-        // ШАГ 3: Новый игрок
-        else {
+        } else {
             internalId = UUID.randomUUID().toString();
             uuidLinker.put(uuid, internalId);
             nameLinker.put(name, internalId);
@@ -154,9 +139,6 @@ public class LifeXpGlobalData extends SavedData {
         return internalId;
     }
 
-    /**
-     * Принудительная загрузка данных мода при входе игрока (игнорируя сброс ванильного NBT).
-     */
     public synchronized void onPlayerJoin(ServerPlayer player) {
         UUID uuid = player.getUUID();
         String name = player.getScoreboardName();
@@ -164,7 +146,6 @@ public class LifeXpGlobalData extends SavedData {
 
         CompoundTag accountData = accounts.computeIfAbsent(internalId, k -> new CompoundTag());
 
-        // Восстановление опыта мода
         if (accountData.contains("TotalXp")) {
 //? if >= 26.1 {
             long totalXp = accountData.getLongOr("TotalXp", 0L);
@@ -177,7 +158,6 @@ public class LifeXpGlobalData extends SavedData {
             setDirty();
         }
 
-        // Восстановление тегов мода (килл-стрик, пресеты, флаги)
         if (accountData.contains("Tags")) {
 //? if >= 26.1 {
             ListTag tagsTag = accountData.getListOrEmpty("Tags");
@@ -193,9 +173,6 @@ public class LifeXpGlobalData extends SavedData {
         }
     }
 
-    /**
-     * Сохранение данных мода для игрока в глобальную базу.
-     */
     public synchronized void savePlayerData(ServerPlayer player) {
         UUID uuid = player.getUUID();
         String internalId = uuidLinker.get(uuid);

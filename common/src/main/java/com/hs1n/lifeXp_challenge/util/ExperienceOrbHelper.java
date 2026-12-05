@@ -13,9 +13,6 @@ public final class ExperienceOrbHelper {
 
     private ExperienceOrbHelper() {}
 
-    /**
-     * Spawns a single clumped ExperienceOrb or merges into an existing orb within 2.0 blocks.
-     */
     public static void spawnClumpedOrb(ServerLevel level, Vec3 pos, int totalXp) {
         if (totalXp <= 0) return;
 

@@ -55,7 +55,6 @@ public class LifeXpJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         LifeXpChallenge.LOGGER.info("Registered JEI recipes and ingredient info for LIFE-XP Challenge");
-        // ── Информационные вкладки предметов ──
         registration.addIngredientInfo(
                 ModItems.LIFE_BOTTLE.get(),
                 Component.translatable("jei.life_xp_challenge.life_bottle.info")
@@ -69,11 +68,9 @@ public class LifeXpJeiPlugin implements IModPlugin {
                 Component.translatable("jei.life_xp_challenge.shield_core.info")
         );
 
-        // ── Рецепты варки зельеварения в JEI ──
         IVanillaRecipeFactory factory = registration.getVanillaRecipeFactory();
         List<IJeiBrewingRecipe> brewingRecipes = new ArrayList<>();
 
-        // 1. Awkward Potion + shield_core = Potion of XP Shield I (3:00)
         ItemStack awkward = PotionContents.createItemStack(Items.POTION, Potions.AWKWARD);
         ItemStack xpShield1 = PotionContents.createItemStack(Items.POTION, ModPotions.XP_SHIELD);
         brewingRecipes.add(factory.createBrewingRecipe(
@@ -83,7 +80,6 @@ public class LifeXpJeiPlugin implements IModPlugin {
                 jeiId("brewing/xp_shield")
         ));
 
-        // 2. Potion of XP Shield I + Redstone = Long Potion of XP Shield I (8:00)
         ItemStack longXpShield1 = PotionContents.createItemStack(Items.POTION, ModPotions.LONG_XP_SHIELD);
         brewingRecipes.add(factory.createBrewingRecipe(
                 List.of(Items.REDSTONE.getDefaultInstance()),
@@ -92,7 +88,6 @@ public class LifeXpJeiPlugin implements IModPlugin {
                 jeiId("brewing/long_xp_shield")
         ));
 
-        // 3. Potion of XP Shield I + Glowstone Dust = Strong Potion of XP Shield II (1:30)
         ItemStack strongXpShield2 = PotionContents.createItemStack(Items.POTION, ModPotions.STRONG_XP_SHIELD);
         brewingRecipes.add(factory.createBrewingRecipe(
                 List.of(Items.GLOWSTONE_DUST.getDefaultInstance()),
@@ -101,7 +96,6 @@ public class LifeXpJeiPlugin implements IModPlugin {
                 jeiId("brewing/strong_xp_shield")
         ));
 
-        // 4. Strong Potion of XP Shield II + Nether Star = Ultra Potion of XP Shield III (1:00)
         ItemStack ultraXpShield3 = PotionContents.createItemStack(Items.POTION, ModPotions.ULTRA_XP_SHIELD);
         brewingRecipes.add(factory.createBrewingRecipe(
                 List.of(Items.NETHER_STAR.getDefaultInstance()),
@@ -110,7 +104,6 @@ public class LifeXpJeiPlugin implements IModPlugin {
                 jeiId("brewing/ultra_xp_shield")
         ));
 
-        // 5 & 6. Взрывные (Gunpowder) и Оседающие (Dragon's Breath) зелья для всех 4 ступеней
         List<Holder<Potion>> allPotions = List.of(
                 ModPotions.XP_SHIELD,
                 ModPotions.LONG_XP_SHIELD,
@@ -124,7 +117,6 @@ public class LifeXpJeiPlugin implements IModPlugin {
             ItemStack splash = PotionContents.createItemStack(Items.SPLASH_POTION, potion);
             ItemStack lingering = PotionContents.createItemStack(Items.LINGERING_POTION, potion);
 
-            // Normal + Gunpowder -> Splash
             brewingRecipes.add(factory.createBrewingRecipe(
                     List.of(Items.GUNPOWDER.getDefaultInstance()),
                     normal,
@@ -132,7 +124,6 @@ public class LifeXpJeiPlugin implements IModPlugin {
                     jeiId("brewing/splash_" + index)
             ));
 
-            // Splash + Dragon's Breath -> Lingering
             brewingRecipes.add(factory.createBrewingRecipe(
                     List.of(Items.DRAGON_BREATH.getDefaultInstance()),
                     splash,

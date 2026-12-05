@@ -17,9 +17,6 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
-/**
- * LootItemCondition, проверяющий наличие чар anomaly_angler на удочке.
- */
 public record AnomalyAnglerCondition() implements LootItemCondition {
 //? if >= 26.1 {
     public static final Identifier ID = Identifier.fromNamespaceAndPath(LifeXpChallenge.MOD_ID, "anomaly_angler");

@@ -23,9 +23,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Сервис управления сохранением и восстановлением инвентаря через Пузырёк Жизни (Data Components).
- */
 public final class LifeBottleService {
 
     private static final Map<UUID, ItemStack> VOID_SAVED_BOTTLES = new ConcurrentHashMap<>();
@@ -40,10 +37,6 @@ public final class LifeBottleService {
         return VOID_SAVED_BOTTLES.remove(playerUuid);
     }
 
-    /**
-     * Обрабатывает гибель игрока при наличии пустого Пузырька Жизни.
-     * @return true, если инвентарь был упакован в бутылёк и стандартный дроп отменяется.
-     */
     public static boolean handleDeathInventory(ServerPlayer player) {
 //? if >= 26.1 {
         if (player.level().getGameRules().get(GameRules.KEEP_INVENTORY)) {
@@ -53,121 +46,41 @@ public final class LifeBottleService {
             return false;
         }
 
-        Inventory inventory = player.getInventory();
+        Inventory inv = player.getInventory();
+        int bottleSlot = findEmptyBottleSlot(inv);
+        if (bottleSlot < 0) return false;
 
-        // 1. Поиск пустого бутылька жизни
-        int bottleSlot = -1;
-        boolean isArmor = false;
-        boolean isOffhand = false;
-        ItemStack bottleStack = ItemStack.EMPTY;
-
-        // Основной инвентарь (0..35)
-        for (int i = 0; i < 36; i++) {
-            ItemStack stack = inventory.getItem(i);
-            if (stack.is(ModItems.LIFE_BOTTLE.get()) && !LifeBottleItem.hasSavedInventory(stack)) {
-                bottleSlot = i;
-                bottleStack = stack;
-                break;
-            }
-        }
-
-        // Вторая рука (150)
-        if (bottleStack.isEmpty()) {
-            for (int i = 0; i < 1; i++) {
-                ItemStack stack = inventory.getItem(40 + i);
-                if (stack.is(ModItems.LIFE_BOTTLE.get()) && !LifeBottleItem.hasSavedInventory(stack)) {
-                    bottleSlot = i;
-                    bottleStack = stack;
-                    isOffhand = true;
-                    break;
-                }
-            }
-        }
-
-        // Слоты брони (100..103)
-        if (bottleStack.isEmpty()) {
-            for (int i = 0; i < 4; i++) {
-                ItemStack stack = inventory.getItem(36 + i);
-                if (stack.is(ModItems.LIFE_BOTTLE.get()) && !LifeBottleItem.hasSavedInventory(stack)) {
-                    bottleSlot = i;
-                    bottleStack = stack;
-                    isArmor = true;
-                    break;
-                }
-            }
-        }
-
-        if (bottleStack.isEmpty()) {
-            return false;
-        }
-
-        // 2. Создаем заполненный экземпляр бутылька
-        ItemStack filledBottle = bottleStack.copy();
+        ItemStack filledBottle = inv.getItem(bottleSlot).copy();
         filledBottle.setCount(1);
-        // Тратим 1 единицу прочности
         filledBottle.setDamageValue(filledBottle.getDamageValue() + 1);
 
-        // 3. Сериализуем все 41 слот инвентаря через Data Components
         List<ModDataComponents.SavedSlot> savedSlots = new ArrayList<>();
-
-        // Основные слоты (0..35)
-        for (int i = 0; i < 36; i++) {
-            ItemStack stack = inventory.getItem(i);
+        for (int i = 0; i < 41; i++) {
+            ItemStack stack = inv.getItem(i);
             if (stack.isEmpty()) continue;
-            if (!isArmor && !isOffhand && i == bottleSlot) {
+
+            // Slot IDs match vanilla NBT layout: 0..35 main, 100..103 armor, 150 offhand.
+            int encodedSlot = i < 36 ? i : (i < 40 ? 100 + (i - 36) : 150);
+            if (i == bottleSlot) {
                 if (stack.getCount() > 1) {
                     ItemStack remaining = stack.copy();
                     remaining.shrink(1);
-                    savedSlots.add(new ModDataComponents.SavedSlot(i, remaining));
+                    savedSlots.add(new ModDataComponents.SavedSlot(encodedSlot, remaining));
                 }
             } else {
-                savedSlots.add(new ModDataComponents.SavedSlot(i, stack.copy()));
+                savedSlots.add(new ModDataComponents.SavedSlot(encodedSlot, stack.copy()));
             }
         }
 
-        // Слоты брони (100..103)
-        for (int i = 0; i < 4; i++) {
-            ItemStack stack = inventory.getItem(36 + i);
-            if (stack.isEmpty()) continue;
-            if (isArmor && i == bottleSlot) {
-                if (stack.getCount() > 1) {
-                    ItemStack remaining = stack.copy();
-                    remaining.shrink(1);
-                    savedSlots.add(new ModDataComponents.SavedSlot(100 + i, remaining));
-                }
-            } else {
-                savedSlots.add(new ModDataComponents.SavedSlot(100 + i, stack.copy()));
-            }
-        }
-
-        // Вторая рука (150)
-        for (int i = 0; i < 1; i++) {
-            ItemStack stack = inventory.getItem(40 + i);
-            if (stack.isEmpty()) continue;
-            if (isOffhand && i == bottleSlot) {
-                if (stack.getCount() > 1) {
-                    ItemStack remaining = stack.copy();
-                    remaining.shrink(1);
-                    savedSlots.add(new ModDataComponents.SavedSlot(150 + i, remaining));
-                }
-            } else {
-                savedSlots.add(new ModDataComponents.SavedSlot(150 + i, stack.copy()));
-            }
-        }
-
-        // Сохраняем в Data Component
         LifeBottleItem.setSavedInventory(filledBottle, new ModDataComponents.SavedInventory(savedSlots));
+        inv.clearContent();
 
-        // 4. Очищаем инвентарь игрока
-        inventory.clearContent();
-
-        // 5. Проверка защиты от падения в пустоту (Void Protection)
-        DamageSource damageSource = player.getLastDamageSource();
+        DamageSource source = player.getLastDamageSource();
 //? if >= 1.21.4 {
-        boolean isVoid = (damageSource != null && damageSource.is(DamageTypes.FELL_OUT_OF_WORLD))
+        boolean isVoid = (source != null && source.is(DamageTypes.FELL_OUT_OF_WORLD))
                 || player.getY() < player.level().getMinY();
 //?} else {
-      /*boolean isVoid = (damageSource != null && damageSource.is(DamageTypes.FELL_OUT_OF_WORLD))
+      /*boolean isVoid = (source != null && source.is(DamageTypes.FELL_OUT_OF_WORLD))
                 || player.getY() < player.level().getMinBuildHeight();*/
 //?}
 
@@ -193,5 +106,20 @@ public final class LifeBottleService {
         }
 
         return true;
+    }
+
+    private static int findEmptyBottleSlot(Inventory inv) {
+        for (int i = 0; i < 36; i++) {
+            if (isEmptyBottle(inv.getItem(i))) return i;
+        }
+        if (isEmptyBottle(inv.getItem(40))) return 40;
+        for (int i = 36; i < 40; i++) {
+            if (isEmptyBottle(inv.getItem(i))) return i;
+        }
+        return -1;
+    }
+
+    private static boolean isEmptyBottle(ItemStack stack) {
+        return stack.is(ModItems.LIFE_BOTTLE.get()) && !LifeBottleItem.hasSavedInventory(stack);
     }
 }

@@ -12,11 +12,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/**
- * Стартовый экран выбора пресета для одиночного мира (Integrated Server).
- * Показывает карточку рекомендованного пресета (vanilla_plus) с кнопками
- * «Выбрать» и «Другие шаблоны» (переход в карусель PresetSelectionScreen с возможностью вернуться).
- */
 public class SingleplayerPresetScreen extends Screen {
 
     private static final String RECOMMENDED_PRESET_ID = "vanilla_plus";
@@ -24,7 +19,6 @@ public class SingleplayerPresetScreen extends Screen {
     private static final int CARD_WIDTH = 320;
     private static final int CARD_HEIGHT = 200;
 
-    // ARGB константы в стиле PresetSelectionScreen
     private static final int COLOR_BG_GRADIENT_TOP = 0x90000000;
     private static final int COLOR_BG_GRADIENT_BOTTOM = 0xC0000000;
     private static final int COLOR_CARD_BG = 0xE0121216;
@@ -61,7 +55,6 @@ public class SingleplayerPresetScreen extends Screen {
         int buttonY = cardY + CARD_HEIGHT - 32;
         int halfWidth = (CARD_WIDTH - 40) / 2;
 
-        // Кнопка «Выбрать» — применяет рекомендованный пресет (vanilla_plus)
         this.addRenderableWidget(
                 Button.builder(Component.translatable("lifexp.gui.sp_preset.select").withStyle(ChatFormatting.BOLD), btn -> {
                     LifeXpNetworking.sendChoosePreset(RECOMMENDED_PRESET_ID);
@@ -69,7 +62,6 @@ public class SingleplayerPresetScreen extends Screen {
                 }).bounds(cardX + 16, buttonY, halfWidth, 20).build()
         );
 
-        // Кнопка «Другие шаблоны» — открывает карусель PresetSelectionScreen с возвратом сюда
         this.addRenderableWidget(
                 Button.builder(Component.translatable("lifexp.gui.sp_preset.other"), btn -> {
                     showScreen(new PresetSelectionScreen(this));

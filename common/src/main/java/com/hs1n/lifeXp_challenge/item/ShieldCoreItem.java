@@ -14,10 +14,6 @@ import java.util.function.Consumer;
 import java.util.function.Consumer;*/
 //?}
 
-/**
- * Предмет "Ядро Щита" (Shield Core).
- * Служит катализатором в зельеварке для создания Зелья XP-Щита.
- */
 public class ShieldCoreItem extends Item {
 
     public ShieldCoreItem(Properties properties) {

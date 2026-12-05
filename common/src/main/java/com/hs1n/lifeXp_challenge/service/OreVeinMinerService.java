@@ -32,10 +32,10 @@ public final class OreVeinMinerService {
 
     private OreVeinMinerService() {}
 
-    /** Prevents recursive vein mining when destroyBlock triggers BlockEvent.BREAK again. */
+    // Guard against re-entering BlockEvent.BREAK when destroyBlock runs.
     public static final ThreadLocal<Boolean> IS_VEIN_MINING = ThreadLocal.withInitial(() -> false);
 
-    private static final int MAX_VEIN_BLOCKS = 6; // total including origin
+    private static final int MAX_VEIN_BLOCKS = 6;
 
 //? if >= 26.1 {
     private static final TagKey<Item> PICKAXES =
@@ -79,36 +79,26 @@ public final class OreVeinMinerService {
             new BlockPos(0, 0, 1), new BlockPos(0, 0, -1)
     };
 
-    /**
-     * Attempts vein mining from the origin block.
-     * @return number of extra blocks broken (not counting origin).
-     */
     public static int tryVeinMine(ServerLevel level, ServerPlayer player, BlockPos origin,
-                                   BlockState originState, ItemStack tool, int enchLevel) {
-        if (enchLevel < 2) return 0;
-        if (!tool.is(PICKAXES)) return 0;
-        if (IS_VEIN_MINING.get()) return 0;
-        if (!isOre(originState)) return 0;
+                                  BlockState originState, ItemStack tool, int enchLevel) {
+        if (enchLevel < 2 || !tool.is(PICKAXES) || IS_VEIN_MINING.get() || !isOre(originState)) {
+            return 0;
+        }
 
         Block targetBlock = originState.getBlock();
-
-        // BFS for connected identical ore blocks
         Set<BlockPos> visited = new HashSet<>();
         Queue<BlockPos> queue = new ArrayDeque<>();
         visited.add(origin);
         queue.add(origin);
 
         List<BlockPos> toBreak = new ArrayList<>();
-
         while (!queue.isEmpty() && visited.size() < MAX_VEIN_BLOCKS) {
             BlockPos current = queue.poll();
             for (BlockPos offset : OFFSETS) {
                 BlockPos neighbor = current.offset(offset);
                 if (visited.contains(neighbor)) continue;
                 if (visited.size() >= MAX_VEIN_BLOCKS) break;
-
-                BlockState neighborState = level.getBlockState(neighbor);
-                if (neighborState.getBlock() == targetBlock) {
+                if (level.getBlockState(neighbor).getBlock() == targetBlock) {
                     visited.add(neighbor);
                     queue.add(neighbor);
                     toBreak.add(neighbor);
@@ -120,24 +110,17 @@ public final class OreVeinMinerService {
 
         RandomSource random = level.getRandom();
         int totalBonusXp = 0;
-
         try {
             IS_VEIN_MINING.set(true);
             for (BlockPos pos : toBreak) {
                 BlockState state = level.getBlockState(pos);
                 if (state.isAir()) continue;
 
-                // Break block with drops
                 level.destroyBlock(pos, true, player);
-
-                // Durability damage
                 tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-
-                // Exhaustion (same as vanilla mining)
                 player.causeFoodExhaustion(0.005f);
 
-                // Bonus XP from XP Harvester
-                int bonusXp = calculateOreBonus(state, enchLevel, random);
+                int bonusXp = oreBonusXp(state, enchLevel, random);
                 if (bonusXp > 0) {
                     try {
                         ExperienceSourceHelper.IS_ORE_XP.set(true);
@@ -147,25 +130,18 @@ public final class OreVeinMinerService {
                     }
                     totalBonusXp += bonusXp;
                 }
-
-                // If tool broke, stop
                 if (tool.isEmpty()) break;
             }
         } finally {
             IS_VEIN_MINING.set(false);
         }
 
-        // Track ore XP for advancement
         if (totalBonusXp > 0) {
             AdvancementService.addOreXp(player, totalBonusXp);
         }
-
-        // Grant miner_vein advancement if total blocks >= 6
-        int totalBlocks = toBreak.size() + 1; // +1 for origin
-        if (totalBlocks >= MAX_VEIN_BLOCKS) {
+        if (toBreak.size() + 1 >= MAX_VEIN_BLOCKS) {
             AdvancementService.grantAdvancement(player, AdvancementService.MINER_VEIN);
         }
-
         return toBreak.size();
     }
 
@@ -182,22 +158,14 @@ public final class OreVeinMinerService {
                 || state.is(BlockTags.COPPER_ORES);
     }
 
-    private static int calculateOreBonus(BlockState state, int level, RandomSource random) {
-        if (state.is(BlockTags.IRON_ORES) || state.is(BlockTags.COPPER_ORES)) {
-            return (1 + random.nextInt(2)) * level;
-        } else if (state.is(BlockTags.GOLD_ORES)) {
-            return (2 + random.nextInt(2)) * level;
-        } else if (state.is(LAPIS_ORES)) {
-            return (2 + random.nextInt(4)) * level;
-        } else if (state.is(REDSTONE_ORES)) {
-            return (1 + random.nextInt(5)) * level;
-        } else if (state.is(DIAMOND_ORES)) {
-            return (3 + random.nextInt(5)) * level;
-        } else if (state.is(EMERALD_ORES)) {
-            return (3 + random.nextInt(4)) * level;
-        } else if (state.is(COAL_ORES)) {
-            return (1 + random.nextInt(2)) * level;
-        }
-        return level; // fallback for unknown ores
+    private static int oreBonusXp(BlockState state, int level, RandomSource random) {
+        if (state.is(BlockTags.IRON_ORES) || state.is(BlockTags.COPPER_ORES)) return (1 + random.nextInt(2)) * level;
+        if (state.is(BlockTags.GOLD_ORES)) return (2 + random.nextInt(2)) * level;
+        if (state.is(LAPIS_ORES)) return (2 + random.nextInt(4)) * level;
+        if (state.is(REDSTONE_ORES)) return (1 + random.nextInt(5)) * level;
+        if (state.is(DIAMOND_ORES)) return (3 + random.nextInt(5)) * level;
+        if (state.is(EMERALD_ORES)) return (3 + random.nextInt(4)) * level;
+        if (state.is(COAL_ORES)) return (1 + random.nextInt(2)) * level;
+        return level;
     }
 }

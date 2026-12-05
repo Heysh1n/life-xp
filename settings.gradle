@@ -14,7 +14,6 @@ plugins {
 
 rootProject.name = "LIFE-XP-Challenge"
 
-// ── Авто-синхронизация версии при переключении до конфигурации проектов ──
 def versionsDir = new File(rootDir, "versions")
 def availableVersions = versionsDir.exists() ? (versionsDir.listFiles()?.findAll { 
     it.isDirectory() && new File(it, "gradle.properties").exists() 

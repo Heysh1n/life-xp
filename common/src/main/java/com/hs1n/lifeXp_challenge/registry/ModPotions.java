@@ -23,28 +23,24 @@ public final class ModPotions {
     }*/
 //?}
 
-    // Зелье XP-Щита (3:00, Уровень I)
     public static final Holder<Potion> XP_SHIELD = Registry.registerForHolder(
             BuiltInRegistries.POTION,
             potionId("xp_shield"),
             new Potion("xp_shield", new MobEffectInstance(ModMobEffects.XP_SHIELD, 3600, 0))
     );
 
-    // Долгое зелье XP-Щита (8:00, Уровень I)
     public static final Holder<Potion> LONG_XP_SHIELD = Registry.registerForHolder(
             BuiltInRegistries.POTION,
             potionId("long_xp_shield"),
             new Potion("xp_shield", new MobEffectInstance(ModMobEffects.XP_SHIELD, 9600, 0))
     );
 
-    // Сильное зелье XP-Щита (1:30, Уровень II)
     public static final Holder<Potion> STRONG_XP_SHIELD = Registry.registerForHolder(
             BuiltInRegistries.POTION,
             potionId("strong_xp_shield"),
             new Potion("xp_shield", new MobEffectInstance(ModMobEffects.XP_SHIELD, 1800, 1))
     );
 
-    // Ультра зелье XP-Щита (1:00, Уровень III / 75% поглощения)
     public static final Holder<Potion> ULTRA_XP_SHIELD = Registry.registerForHolder(
             BuiltInRegistries.POTION,
             potionId("ultra_xp_shield"),
@@ -52,7 +48,6 @@ public final class ModPotions {
     );
 
     public static void init() {
-        // Trigger classloading and registration into BuiltInRegistries
     }
 
     private ModPotions() {}

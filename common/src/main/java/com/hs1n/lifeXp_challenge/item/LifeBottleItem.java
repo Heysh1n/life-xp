@@ -27,11 +27,6 @@ import net.minecraft.world.level.Level;
 
 import java.util.function.Consumer;
 
-/**
- * Пузырёк жизни с прочностью 3.
- * При гибели сохраняет инвентарь игрока через Data Components.
- * При Shift + ПКМ проверяет наличие свободного места в инвентаре и возвращает сохранённые вещи.
- */
 public class LifeBottleItem extends Item {
 
     public LifeBottleItem(Item.Properties properties) {
@@ -59,9 +54,6 @@ public class LifeBottleItem extends Item {
         stack.remove(ModDataComponents.SAVED_INVENTORY.get());
     }
 
-    /**
-     * Подсчитывает общее количество полностью свободных слотов во ВСЕМ инвентаре игрока.
-     */
     public static int getEmptySlotCount(Inventory inventory) {
         int count = 0;
 //? if >= 26.1 {
@@ -71,11 +63,8 @@ public class LifeBottleItem extends Item {
 //?}
             if (item.isEmpty()) count++;
         }
-        for (int i = 0; i < 4; i++) {
-            if (inventory.getItem(36 + i).isEmpty()) count++;
-        }
-        for (int i = 0; i < 1; i++) {
-            if (inventory.getItem(40 + i).isEmpty()) count++;
+        for (int i = 36; i < 41; i++) {
+            if (inventory.getItem(i).isEmpty()) count++;
         }
         return count;
     }
@@ -92,15 +81,9 @@ public class LifeBottleItem extends Item {
         if (hasSavedInventory(stack)) {
             if (player.isShiftKeyDown()) {
                 SavedInventory savedInv = getSavedInventory(stack);
-                int savedCount = savedInv.size();
-
-                // 1. Точно считаем пустые слоты во всем инвентаре
                 int freeSlots = getEmptySlotCount(player.getInventory());
-
-                // 2. Если пустых слотов меньше, чем предметов внутри бутылька
-                if (freeSlots < savedCount) {
+                if (freeSlots < savedInv.size()) {
                     if (level.isClientSide()) {
-                        // Жестко отменяем и выводим красное сообщение
                         MessageUtils.sendActionBarError(player, "lifexp.message.not_enough_space");
                     }
 //? if >= 1.21.4 {
@@ -110,7 +93,6 @@ public class LifeBottleItem extends Item {
 //?}
                 }
 
-                // 3. Только если места 100% хватает, выполняем распаковку
                 if (!level.isClientSide()) {
                     unpackInventory(level, player, stack, savedInv);
                 }
@@ -132,7 +114,6 @@ public class LifeBottleItem extends Item {
     private void unpackInventory(Level level, Player player, ItemStack stack, SavedInventory savedInv) {
         if (savedInv.isEmpty()) return;
 
-        // Очищаем компонент с инвентарем перед выдачей вещей
         clearSavedInventory(stack);
 
         Inventory inventory = player.getInventory();
@@ -141,62 +122,45 @@ public class LifeBottleItem extends Item {
         for (SavedSlot savedSlot : savedInv.slots()) {
             int slot = savedSlot.slot();
             ItemStack item = savedSlot.stack().copy();
+            if (item.isEmpty()) continue;
 
-            if (!item.isEmpty()) {
-                restoredCount++;
-                boolean placed = false;
+            restoredCount++;
+            boolean placed = false;
 
-                // Шаг 1: Пытаемся вернуть предмет в его родной слот
-                if (slot >= 0 && slot < 36 && inventory.getItem(slot).isEmpty()) {
-                    inventory.setItem(slot, item);
-                    placed = true;
-                } else if (slot >= 100 && slot < 100 + 4 && inventory.getItem(36 + slot - 100).isEmpty()) {
-                    inventory.setItem(36 + slot - 100, item);
-                    placed = true;
-                } else if (slot >= 150 && slot < 150 + 1 && inventory.getItem(40 + slot - 150).isEmpty()) {
-                    inventory.setItem(40 + slot - 150, item);
-                    placed = true;
-                }
+            if (slot >= 0 && slot < 36 && inventory.getItem(slot).isEmpty()) {
+                inventory.setItem(slot, item);
+                placed = true;
+            } else if (slot >= 100 && slot < 104 && inventory.getItem(36 + slot - 100).isEmpty()) {
+                inventory.setItem(36 + slot - 100, item);
+                placed = true;
+            } else if (slot == 150 && inventory.getItem(40).isEmpty()) {
+                inventory.setItem(40, item);
+                placed = true;
+            }
 
-                // Шаг 2: Если родной слот занят, пробуем обычный add
-                if (!placed) {
-                    if (inventory.add(item)) {
+            if (!placed && inventory.add(item)) {
+                placed = true;
+            }
+
+            if (!placed) {
+                for (int j = 36; j < 41; j++) {
+                    if (inventory.getItem(j).isEmpty()) {
+                        inventory.setItem(j, item);
                         placed = true;
+                        break;
                     }
                 }
+            }
 
-                // Шаг 3: Если основной инвентарь переполнен, но есть пустые слоты брони/оффхенда
-                if (!placed) {
-                    for (int j = 0; j < 4; j++) {
-                        if (inventory.getItem(36 + j).isEmpty()) {
-                            inventory.setItem(36 + j, item);
-                            placed = true;
-                            break;
-                        }
-                    }
-                }
-                if (!placed) {
-                    for (int j = 0; j < 1; j++) {
-                        if (inventory.getItem(40 + j).isEmpty()) {
-                            inventory.setItem(40 + j, item);
-                            placed = true;
-                            break;
-                        }
-                    }
-                }
-
-                // Шаг 4: Экстренный сброс на землю
-                if (!placed) {
+            if (!placed) {
 //? if >= 26.3 {
-                    /*player.drop(item, false, net.minecraft.util.Prediction.SERVER_ONLY);*/
+                /*player.drop(item, false, net.minecraft.util.Prediction.SERVER_ONLY);*/
 //?} else {
-                    player.drop(item, false);
+                player.drop(item, false);
 //?}
-                }
             }
         }
 
-        // Звуковые эффекты
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 1.0f, 1.0f);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -204,7 +168,6 @@ public class LifeBottleItem extends Item {
 
         MessageUtils.sendInfo(player, "lifexp.message.bottle_restored", restoredCount);
 
-        // Если бутылек исчерпал прочность (>= 3 урона), ломаем его
         if (stack.getDamageValue() >= stack.getMaxDamage()) {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 1.0f, 1.0f);

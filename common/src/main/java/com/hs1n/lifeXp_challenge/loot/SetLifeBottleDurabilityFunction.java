@@ -10,9 +10,6 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 import java.util.List;
 
-/**
- * Устанавливает ванильный компонент DataComponents.DAMAGE с остатком 1-2 ед. прочности.
- */
 public class SetLifeBottleDurabilityFunction extends LootItemConditionalFunction {
 //? if >= 26.3 {
     /*public static final MapCodec<SetLifeBottleDurabilityFunction> CODEC = RecordCodecBuilder.mapCodec(

@@ -1,24 +1,13 @@
 package com.hs1n.lifeXp_challenge.config;
 
-/**
- * Общие пресеты конфигурации, доступные и из клиентского GUI, и из серверных команд.
- * Извлечено из LifeXpConfigScreen для устранения дублирования кода.
- *
- * Пресеты изменяют ТОЛЬКО игровые параметры сложности (maxLevel, deathXpTax, enableKillStreak,
- * 15 узлов атрибутов и балансные параметры ритм-рыбалки). Клиентские/локальные настройки
- * (showHudBubbles, showDeathCoordinates, lockPresetAfterSelection, fishing.enabled,
- * fishing.allowInCreative, клавиши, дорожки, тембры, скорость нот и т.д.) не затрагиваются.
- */
 public final class LifeXpPresets {
 
-    /** Имена пресетов для автодополнения команд. */
-    public static final String[] PRESET_NAMES = {"core", "vanilla_plus", "baby_mode", "real_hardcore", "core_no_streaks", "purist"};
+    public static final String[] PRESET_NAMES = {
+            "core", "vanilla_plus", "baby_mode", "real_hardcore", "core_no_streaks", "purist"
+    };
 
     private LifeXpPresets() {}
 
-    /**
-     * Проверяет, существует ли пресет с указанным именем.
-     */
     public static boolean isValidPreset(String name) {
         if (name == null || name.isEmpty()) return false;
         return switch (name) {
@@ -27,24 +16,18 @@ public final class LifeXpPresets {
         };
     }
 
-    /**
-     * Применить пресет по имени.
-     * @return true если пресет найден и применён, false если имя неизвестно.
-     */
     public static boolean apply(String name) {
         if (name == null) return false;
         return switch (name) {
-            case "core"            -> { applyCore();           yield true; }
-            case "vanilla_plus"    -> { applyVanillaPlus();    yield true; }
-            case "baby_mode"       -> { applyBabyMode();       yield true; }
-            case "real_hardcore"   -> { applyRealHardcore();   yield true; }
-            case "core_no_streaks" -> { applyCoreNoStreaks();  yield true; }
-            case "purist"          -> { applyPurist();         yield true; }
+            case "core"            -> { applyCore();          yield true; }
+            case "vanilla_plus"    -> { applyVanillaPlus();   yield true; }
+            case "baby_mode"       -> { applyBabyMode();      yield true; }
+            case "real_hardcore"   -> { applyRealHardcore();  yield true; }
+            case "core_no_streaks" -> { applyCoreNoStreaks(); yield true; }
+            case "purist"          -> { applyPurist();        yield true; }
             default -> false;
         };
     }
-
-    // ── Хелперы для установки игровых значений ──────────────────
 
     private static void set(LifeXpConfig cfg, String key, double start, double mid, double end) {
         AttributeConfigNode node = cfg.getNode(key);
@@ -54,41 +37,27 @@ public final class LifeXpPresets {
         node.setEndValue(end);
     }
 
-    /**
-     * Устанавливает только игровые параметры баланса ритм-рыбалки,
-     * не затрагивая клиентские и административные флаги (enabled, allowInCreative, клавиши, тембры и т.п.).
-     */
     private static void setFishingBalance(
             LifeXpConfig cfg,
-            int xpLossPerMiss,
+            int xpLossOnFail,
             int baseCatchXp,
             int perfectBonusXp,
-            double perfectStartMs,
-            double perfectMidMs,
-            double perfectEndMs,
-            double goodStartMs,
-            double goodMidMs,
-            double goodEndMs,
-            double maxRewardMultiplier,
+            double zoneStart,
+            double zoneMid,
+            double zoneEnd,
+            double difficultyScale,
             boolean abortOnDamage
     ) {
-        FishingMinigameConfig f = cfg.getFishing();
-        f.setXpLossPerMiss(xpLossPerMiss);
+        FishingConfig f = cfg.getFishing();
+        f.setXpLossOnFail(xpLossOnFail);
         f.setBaseCatchXp(baseCatchXp);
         f.setPerfectBonusXp(perfectBonusXp);
-        f.setPerfectWindowStartMs(perfectStartMs);
-        f.setPerfectWindowMidMs(perfectMidMs);
-        f.setPerfectWindowEndMs(perfectEndMs);
-        f.setGoodWindowStartMs(goodStartMs);
-        f.setGoodWindowMidMs(goodMidMs);
-        f.setGoodWindowEndMs(goodEndMs);
-        f.setMaxRewardMultiplier(maxRewardMultiplier);
+        f.setCatchZoneStart(zoneStart);
+        f.setCatchZoneMid(zoneMid);
+        f.setCatchZoneEnd(zoneEnd);
+        f.setDifficultyScale(difficultyScale);
         f.setAbortOnDamage(abortOnDamage);
     }
-
-    // ════════════════════════════════════════════════════════════
-    //  Пресет 1: LIFE-XP CORE — хардкорная прогрессия
-    // ════════════════════════════════════════════════════════════
 
     public static void applyCore() {
         LifeXpConfig cfg = LifeXpConfig.INSTANCE;
@@ -111,12 +80,8 @@ public final class LifeXpPresets {
         set(cfg, "safe_fall_distance",       0.0,    1.0,    3.0);
         set(cfg, "oxygen_bonus",             2.0,    0.0,   -1.0);
         set(cfg, "burning_time",            -0.5,    0.0,    1.5);
-        setFishingBalance(cfg, 8, 6, 20, 50.0, 68.0, 90.0, 110.0, 140.0, 175.0, 2.0, true);
+        setFishingBalance(cfg, 10, 6, 20, 0.24, 0.30, 0.38, 1.0, true);
     }
-
-    // ════════════════════════════════════════════════════════════
-    //  Пресет 2: Vanilla+ (Half of LXP Core)
-    // ════════════════════════════════════════════════════════════
 
     public static void applyVanillaPlus() {
         LifeXpConfig cfg = LifeXpConfig.INSTANCE;
@@ -139,12 +104,8 @@ public final class LifeXpPresets {
         set(cfg, "safe_fall_distance",       0.0,    0.5,    1.5);
         set(cfg, "oxygen_bonus",             0.0,    0.0,    0.0);
         set(cfg, "burning_time",             0.0,    0.0,    0.0);
-        setFishingBalance(cfg, 3, 6, 16, 60.0, 80.0, 105.0, 125.0, 155.0, 195.0, 2.0, true);
+        setFishingBalance(cfg, 5, 6, 16, 0.28, 0.34, 0.42, 0.85, true);
     }
-
-    // ════════════════════════════════════════════════════════════
-    //  Пресет 3: BabyMode — для новичков
-    // ════════════════════════════════════════════════════════════
 
     public static void applyBabyMode() {
         LifeXpConfig cfg = LifeXpConfig.INSTANCE;
@@ -167,12 +128,8 @@ public final class LifeXpPresets {
         set(cfg, "safe_fall_distance",       1.0,    3.0,    6.0);
         set(cfg, "oxygen_bonus",             1.0,    2.0,    3.0);
         set(cfg, "burning_time",            -0.3,   -0.5,   -0.7);
-        setFishingBalance(cfg, 1, 8, 24, 75.0, 95.0, 120.0, 145.0, 180.0, 220.0, 2.5, false);
+        setFishingBalance(cfg, 2, 8, 24, 0.34, 0.42, 0.50, 0.70, false);
     }
-
-    // ════════════════════════════════════════════════════════════
-    //  Пресет 4: Real Hardcore (Пукан в огне)
-    // ════════════════════════════════════════════════════════════
 
     public static void applyRealHardcore() {
         LifeXpConfig cfg = LifeXpConfig.INSTANCE;
@@ -195,29 +152,19 @@ public final class LifeXpPresets {
         set(cfg, "safe_fall_distance",      -1.0,    0.0,    1.0);
         set(cfg, "oxygen_bonus",            -1.0,   -0.5,    0.0);
         set(cfg, "burning_time",             2.0,    1.0,    0.0);
-        setFishingBalance(cfg, 15, 6, 25, 42.0, 58.0, 76.0, 95.0, 122.0, 150.0, 2.0, true);
+        setFishingBalance(cfg, 20, 6, 25, 0.20, 0.25, 0.32, 1.25, true);
     }
-
-    // ════════════════════════════════════════════════════════════
-    //  Пресет 5: Core (No Streaks) — без множителя серии убийств
-    // ════════════════════════════════════════════════════════════
 
     public static void applyCoreNoStreaks() {
         applyCore();
         LifeXpConfig.INSTANCE.setEnableKillStreak(false);
-        LifeXpConfig.INSTANCE.getFishing().setMaxRewardMultiplier(1.0);
     }
-
-    // ════════════════════════════════════════════════════════════
-    //  Пресет 6: Purist (Classic) — чистый ванильный хардкор
-    // ════════════════════════════════════════════════════════════
 
     public static void applyPurist() {
         applyCore();
         LifeXpConfig cfg = LifeXpConfig.INSTANCE;
         cfg.setEnableKillStreak(false);
         cfg.setDeathXpTax(1.0);
-        cfg.getFishing().setXpLossPerMiss(10);
-        cfg.getFishing().setMaxRewardMultiplier(1.0);
+        cfg.getFishing().setXpLossOnFail(15);
     }
 }

@@ -41,3 +41,11 @@ Thumbs.db
 # Embedded GitHub Wiki repository (isolated git repo)
 .wiki/
 /wiki/
+
+# Archived rhythm fishing modes (for future standalone addon)
+_archive_rhythm/
+
+# Misc build output & logs
+out/
+*/out/
+*.log

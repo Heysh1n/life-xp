@@ -10,9 +10,6 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 import java.util.List;
 
-/**
- * Устанавливает кастомный компонент STORED_XP со случайным значением 5-40.
- */
 public class SetDynamicXpBottleStoredXpFunction extends LootItemConditionalFunction {
 //? if >= 26.3 {
     /*public static final MapCodec<SetDynamicXpBottleStoredXpFunction> CODEC = RecordCodecBuilder.mapCodec(

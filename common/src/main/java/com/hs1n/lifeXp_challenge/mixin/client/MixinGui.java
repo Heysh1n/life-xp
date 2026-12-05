@@ -1,6 +1,5 @@
 package com.hs1n.lifeXp_challenge.mixin.client;
 
-import com.hs1n.lifeXp_challenge.config.LifeXpConfig;
 import net.minecraft.client.Minecraft;
 //? if >= 26.2 {
 import net.minecraft.client.gui.contextualbar.ContextualBar;
@@ -10,13 +9,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
-/**
- * Клиентский миксин для динамической перекраски цифры уровня опыта в HUD.
- * Меняет ванильный зеленый цвет (0xFF80FF20 = -8323296) в зависимости от прогресса капа уровня:
- * - < 0.50f: ванильный зелёный (0xFF80FF20)
- * - 0.50f <= progress < 1.00f: аквамариновый (0xFF55E2E9)
- * - >= 1.00f: золотой (0xFFFFD700)
- */
 //? if >= 26.2 {
 @Mixin(ContextualBar.class)
 //?} else {

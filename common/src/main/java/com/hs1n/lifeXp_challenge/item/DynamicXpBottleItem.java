@@ -28,11 +28,6 @@ import java.util.List;
 import net.minecraft.world.level.Level;
 import java.util.function.Consumer;
 
-/**
- * Динамический пузырёк опыта, хранящий точное количество очков опыта в Data Components.
- * При Shift + ПКМ переливает опыт из игрока в пузырёк (с налогом 10%).
- * При обычном ПКМ мгновенно возвращает все очки опыта игроку и возвращает пустую бутылочку.
- */
 public class DynamicXpBottleItem extends Item {
 
     public DynamicXpBottleItem(Item.Properties properties) {
@@ -96,7 +91,6 @@ public class DynamicXpBottleItem extends Item {
             }*/
 //?}
         } else {
-            // Обычный ПКМ — поглощение опыта
             int stored = getStoredXp(stack);
             if (stored > 0) {
                 if (!level.isClientSide()) {
@@ -140,14 +134,12 @@ public class DynamicXpBottleItem extends Item {
         if (ticksUsed > 0 && ticksUsed % 10 == 0) {
             if (!level.isClientSide()) {
                 if (ExperienceUtils.getPlayerTotalXp(player) > 0) {
-                    // Забираем эквивалент 1 уровня
                     int targetLevel = Math.max(0, player.experienceLevel - 1);
                     int needed = ExperienceUtils.getXpNeededToLevelUp(targetLevel);
                     int deducted = ExperienceUtils.deductPlayerXp(player, needed);
 
                     if (deducted > 0) {
-                        int stored = (int) Math.round(deducted * 0.9); // 10% налог в пустоту
-                        if (stored <= 0) stored = 1;
+                        int stored = Math.max(1, (int) Math.round(deducted * 0.9));
                         addStoredXp(stack, stored);
 
                         level.playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -162,13 +154,8 @@ public class DynamicXpBottleItem extends Item {
         }
     }
 
-    /**
-     * Динамический цвет жидкости от светло-зелёного (мало опыта) до глубокого тёмно-зелёного (много опыта).
-     */
     public static int getXpColor(ItemStack stack) {
-        int xpPoints = getStoredXp(stack);
-        float t = Math.min(1.0f, (float) xpPoints / 3000.0f);
-        // Интерполяция от яркого салатового (160, 255, 60) к насыщенному тёмно-зелёному (10, 80, 20)
+        float t = Math.min(1.0f, (float) getStoredXp(stack) / 3000.0f);
         int r = (int) (160 + t * (10 - 160));
         int g = (int) (255 + t * (80 - 255));
         int b = (int) (60 + t * (20 - 60));

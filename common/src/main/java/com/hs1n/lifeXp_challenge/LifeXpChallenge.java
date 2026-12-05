@@ -7,7 +7,6 @@ import com.hs1n.lifeXp_challenge.registry.ModItems;
 import com.hs1n.lifeXp_challenge.data.LifeXpGlobalData;
 import com.hs1n.lifeXp_challenge.service.AttributeService;
 import com.hs1n.lifeXp_challenge.service.CropHarvestService;
-import com.hs1n.lifeXp_challenge.service.LifeBottleService;
 import com.hs1n.lifeXp_challenge.service.PresetManager;
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.event.events.common.InteractionEvent;
@@ -15,10 +14,19 @@ import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.event.events.common.EntityEvent;
 import dev.architectury.event.events.common.TickEvent;
-import com.hs1n.lifeXp_challenge.fishing.FishingMinigameService;
+import com.hs1n.lifeXp_challenge.fishing.FishingManager;
+import com.hs1n.lifeXp_challenge.network.LifeXpNetworking;
+import com.hs1n.lifeXp_challenge.registry.ModDataComponents;
+import com.hs1n.lifeXp_challenge.registry.ModLootRegistries;
+import com.hs1n.lifeXp_challenge.registry.ModMobEffects;
+import com.hs1n.lifeXp_challenge.registry.ModPotions;
+import com.hs1n.lifeXp_challenge.service.DeathTaxService;
+import com.hs1n.lifeXp_challenge.service.FishingLootService;
 import com.hs1n.lifeXp_challenge.service.KillStreakService;
+import com.hs1n.lifeXp_challenge.service.XpHarvesterService;
+import dev.architectury.event.EventResult;
+import dev.architectury.registry.CreativeTabRegistry;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,16 +38,15 @@ public class LifeXpChallenge {
         LifeXpConfig.load();
         
         ModItems.ITEMS.register();
-        com.hs1n.lifeXp_challenge.registry.ModDataComponents.init();
-        com.hs1n.lifeXp_challenge.registry.ModMobEffects.init();
-        com.hs1n.lifeXp_challenge.registry.ModPotions.init();
-        com.hs1n.lifeXp_challenge.registry.ModLootRegistries.init();
+        ModDataComponents.init();
+        ModMobEffects.init();
+        ModPotions.init();
+        ModLootRegistries.init();
         ModCreativeTabs.CREATIVE_MODE_TABS.register();
 
-        com.hs1n.lifeXp_challenge.service.XpHarvesterService.init();
-        com.hs1n.lifeXp_challenge.service.FishingLootService.init();
-
-        com.hs1n.lifeXp_challenge.network.LifeXpNetworking.registerServerReceiver();
+        XpHarvesterService.init();
+        FishingLootService.init();
+        LifeXpNetworking.registerServerReceiver();
 
         CommandRegistrationEvent.EVENT.register((dispatcher, registryAccess, selection) -> {
             LifeXpCommand.register(dispatcher);
@@ -57,24 +64,24 @@ public class LifeXpChallenge {
         LifecycleEvent.SERVER_STARTED.register(PresetManager::onServerStarted);
 
         LifecycleEvent.SERVER_STOPPING.register(server -> {
-            FishingMinigameService.clearAllSessions();
+            FishingManager.clearAll();
             LifeXpGlobalData.get(server).saveAll(server);
         });
 
-        TickEvent.SERVER_POST.register(FishingMinigameService::tickServer);
+        TickEvent.SERVER_POST.register(FishingManager::tickServer);
 
         PlayerEvent.PLAYER_JOIN.register(player -> {
             if (player.level().getServer() != null) {
                 LifeXpGlobalData.get(player.level().getServer()).onPlayerJoin(player);
             }
             AttributeService.recalculate(player, true);
-            com.hs1n.lifeXp_challenge.network.LifeXpNetworking.syncServerConfigToClient(player);
+            LifeXpNetworking.syncServerConfigToClient(player);
             KillStreakService.onPlayerJoin(player);
             PresetManager.checkAndPromptPreset(player);
         });
 
         PlayerEvent.PLAYER_QUIT.register(player -> {
-            FishingMinigameService.onPlayerQuit(player);
+            FishingManager.onPlayerQuit(player);
             if (player.level().getServer() != null) {
                 LifeXpGlobalData.get(player.level().getServer()).onPlayerQuit(player);
             }
@@ -92,22 +99,22 @@ public class LifeXpChallenge {
         });
 
         PlayerEvent.CHANGE_DIMENSION.register((player, oldLevel, newLevel) -> {
-            FishingMinigameService.onPlayerChangeDimension(player);
+            FishingManager.onPlayerChangeDimension(player);
             AttributeService.recalculate(player);
         });
 
         EntityEvent.LIVING_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer player) {
-                FishingMinigameService.onPlayerDeath(player);
-                com.hs1n.lifeXp_challenge.service.DeathTaxService.onPlayerDeath(player, source);
+                FishingManager.onPlayerDeath(player);
+                DeathTaxService.onPlayerDeath(player, source);
                 KillStreakService.resetStreak(player);
             }
             if (source.getEntity() instanceof ServerPlayer player && entity != player) {
                 KillStreakService.onMobKilled(player);
             }
-            return dev.architectury.event.EventResult.pass();
+            return EventResult.pass();
         });
 
-        dev.architectury.registry.CreativeTabRegistry.append(ModCreativeTabs.LIFE_XP_TAB, ModItems.DYNAMIC_XP_BOTTLE, ModItems.LIFE_BOTTLE, ModItems.SHIELD_CORE);
+        CreativeTabRegistry.append(ModCreativeTabs.LIFE_XP_TAB, ModItems.DYNAMIC_XP_BOTTLE, ModItems.LIFE_BOTTLE, ModItems.SHIELD_CORE);
     }
 }

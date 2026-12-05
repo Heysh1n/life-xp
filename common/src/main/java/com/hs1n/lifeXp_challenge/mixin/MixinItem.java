@@ -23,9 +23,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Миксин в Item для поддержки зажатия стеклянной бутылочки (onUseTick) и переливания опыта в DYNAMIC_XP_BOTTLE.
- */
 @Mixin(Item.class)
 public abstract class MixinItem {
 

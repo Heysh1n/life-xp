@@ -27,7 +27,7 @@ public class LifeXpConfig {
     private long presetLockedUntil = 0L;
 
     private final Map<String, AttributeConfigNode> nodes = new LinkedHashMap<>();
-    private final FishingMinigameConfig fishing = new FishingMinigameConfig();
+    private final FishingConfig fishing = new FishingConfig();
 
     public LifeXpConfig() {
         initDefaults();
@@ -78,7 +78,7 @@ public class LifeXpConfig {
 
     public AttributeConfigNode getNode(String key) { return nodes.get(key); }
     public Map<String, AttributeConfigNode> getNodes() { return nodes; }
-    public FishingMinigameConfig getFishing() { return fishing; }
+    public FishingConfig getFishing() { return fishing; }
 
     public static void load() {
         if (Files.exists(CONFIG_PATH)) {
@@ -146,12 +146,10 @@ public class LifeXpConfig {
         return root;
     }
 
-    /** Возвращает сериализованный снимок текущего конфига для проверки изменений без записи на диск. */
     public static String snapshotJson() {
         return GSON.toJson(buildJsonObject());
     }
 
-    /** Сохраняет конфиг на диск только если содержимое реально изменилось относительно снимка. */
     public static boolean saveIfChanged(String previousSnapshot) {
         String currentJson = snapshotJson();
         if (currentJson.equals(previousSnapshot)) {
